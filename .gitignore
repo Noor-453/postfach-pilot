@@ -1,0 +1,18 @@
+# Secrets (API keys, passwords)
+.env
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Node / frontend
+node_modules/
+dist/
+
+# Uploaded letters (personal data)
+uploads/
+
+# macOS
+.DS_Store
