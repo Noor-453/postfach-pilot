@@ -1,9 +1,10 @@
 """Database connection and the base class for all tables."""
 
 import os
+from collections.abc import Iterator
 
 from sqlalchemy import MetaData, create_engine
-from sqlalchemy.orm import DeclarativeBase, sessionmaker
+from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 # The URL comes from compose.yml, so the password stays out of the code.
 engine = create_engine(os.environ["DATABASE_URL"])
@@ -25,3 +26,12 @@ class Base(DeclarativeBase):
             "pk": "pk_%(table_name)s",
         }
     )
+
+
+def get_db() -> Iterator[Session]:
+    """Give one request its own database session and always close it."""
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()

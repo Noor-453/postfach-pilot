@@ -1,0 +1,94 @@
+"""The shape of the data that the API accepts and returns."""
+
+from datetime import date, datetime
+from decimal import Decimal
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+CaseStatus = Literal["open", "waiting", "done"]
+
+
+class InputSchema(BaseModel):
+    """Parent of all input schemas: removes spaces around text."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+
+class CaseCreate(InputSchema):
+    """Data needed to create a case."""
+
+    title: str = Field(min_length=1, max_length=200)
+    category: str = Field(min_length=1, max_length=50)
+
+
+class CaseUpdate(InputSchema):
+    """Case fields that can be changed.
+
+    Required columns are typed without None: they can be left out,
+    but they can't be set to null.
+    """
+
+    title: str = Field(default=None, min_length=1, max_length=200)
+    category: str = Field(default=None, min_length=1, max_length=50)
+    status: CaseStatus = Field(default=None)
+
+
+class LetterCreate(InputSchema):
+    """Data needed to create a letter."""
+
+    case_id: int
+    sender: str = Field(min_length=1, max_length=200)
+    letter_type: str | None = Field(default=None, max_length=100)
+    letter_date: date | None = None
+    reference_number: str | None = Field(default=None, max_length=100)
+    amount: Decimal | None = Field(default=None, ge=0, max_digits=10, decimal_places=2)
+    deadline: date | None = None
+
+
+class LetterUpdate(InputSchema):
+    """Letter fields that can be corrected, including the assigned case."""
+
+    case_id: int = Field(default=None)
+    sender: str = Field(default=None, min_length=1, max_length=200)
+    letter_type: str | None = Field(default=None, max_length=100)
+    letter_date: date | None = None
+    reference_number: str | None = Field(default=None, max_length=100)
+    amount: Decimal | None = Field(default=None, ge=0, max_digits=10, decimal_places=2)
+    deadline: date | None = None
+
+
+class LetterRead(BaseModel):
+    """A letter as the API returns it."""
+
+    # Allows building this schema directly from a database object.
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    case_id: int
+    sender: str
+    letter_type: str | None
+    letter_date: date | None
+    reference_number: str | None
+    amount: Decimal | None
+    deadline: date | None
+    created_at: datetime
+
+
+class CaseRead(BaseModel):
+    """A case with the values calculated for the dashboard."""
+
+    id: int
+    title: str
+    category: str
+    status: CaseStatus
+    created_at: datetime
+    letter_count: int
+    next_deadline: date | None
+    is_urgent: bool
+
+
+class CaseDetail(CaseRead):
+    """A case with all its letters."""
+
+    letters: list[LetterRead]
