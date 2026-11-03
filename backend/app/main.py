@@ -2,7 +2,10 @@
 
 from fastapi import FastAPI
 
+from app.routers import cases
+
 app = FastAPI(title="Postfach Pilot API")
+app.include_router(cases.router)
 
 
 @app.get("/api/health")
