@@ -87,6 +87,7 @@ class CaseRead(BaseModel):
     letter_count: int
     next_deadline: date | None
     is_urgent: bool
+    has_missed_deadline: bool
 
 
 class CaseDetail(CaseRead):

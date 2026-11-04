@@ -37,6 +37,15 @@ def is_case_urgent(case: Case, today: date) -> bool:
         for letter in case.letters
     )
 
+def has_missed_deadline(case: Case, today: date) -> bool:
+    """Check whether an unfinished case has a deadline that has passed."""
+    if case.status == "done":
+        return False
+
+    return any(
+        letter.deadline is not None and letter.deadline < today
+        for letter in case.letters
+    )
 
 def summarize_case(case: Case) -> dict[str, Any]:
     """Combine a case's stored and calculated values for the API response."""
@@ -51,6 +60,7 @@ def summarize_case(case: Case) -> dict[str, Any]:
         "letter_count": len(case.letters),
         "next_deadline": find_next_deadline(case, today),
         "is_urgent": is_case_urgent(case, today),
+        "has_missed_deadline": has_missed_deadline(case, today),
     }
 
 

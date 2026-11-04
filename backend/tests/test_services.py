@@ -109,3 +109,24 @@ def test_missed_deadline_stays_urgent_when_a_later_one_is_far_away() -> None:
 
     assert summary["next_deadline"] == later
     assert summary["is_urgent"] is True
+
+def test_passed_deadline_is_reported_as_missed() -> None:
+    """A passed deadline counts even when a later one is far away."""
+    case = make_case(days_from_today(-1), days_from_today(URGENT_WITHIN_DAYS + 1))
+
+    assert summarize_case(case)["has_missed_deadline"] is True
+
+
+def test_deadline_today_is_not_missed_yet() -> None:
+    """A deadline can still be met on the day itself."""
+    case = make_case(days_from_today(0))
+
+    assert summarize_case(case)["has_missed_deadline"] is False
+
+
+def test_done_case_has_no_missed_deadline() -> None:
+    """A finished case no longer needs a warning."""
+    case = make_case(days_from_today(-1))
+    case.status = "done"
+
+    assert summarize_case(case)["has_missed_deadline"] is False
