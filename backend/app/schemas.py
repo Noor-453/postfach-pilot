@@ -72,6 +72,7 @@ class LetterRead(BaseModel):
     reference_number: str | None
     amount: Decimal | None
     deadline: date | None
+    has_file: bool
     created_at: datetime
 
 

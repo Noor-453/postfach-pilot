@@ -11,6 +11,7 @@ from app.database import get_db
 from app.models import Case
 from app.schemas import CaseCreate, CaseDetail, CaseRead, CaseStatus, CaseUpdate
 from app.services import summarize_case
+from app.storage import delete_file
 
 router = APIRouter(prefix="/api/cases", tags=["Cases"])
 
@@ -79,6 +80,12 @@ def update_case(
 
 @router.delete("/{case_id}", status_code=204)
 def delete_case(case_id: int, db: Session = Depends(get_db)) -> None:
-    """Delete a case; the database also deletes its letters."""
-    db.delete(get_case_or_404(case_id, db))
+    """Delete a case and its letters, including their uploaded files."""
+    case = get_case_or_404(case_id, db)
+    file_names = [letter.file_path for letter in case.letters]
+
+    db.delete(case)
     db.commit()
+
+    for file_name in file_names:
+        delete_file(file_name)

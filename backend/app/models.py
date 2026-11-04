@@ -53,3 +53,8 @@ class Letter(Base):
     )
 
     case: Mapped["Case"] = relationship(back_populates="letters")
+
+    @property
+    def has_file(self) -> bool:
+        """Report whether a file was uploaded, without exposing its path."""
+        return self.file_path is not None

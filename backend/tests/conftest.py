@@ -2,6 +2,7 @@
 
 import os
 from collections.abc import Iterator
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -42,7 +43,12 @@ def test_engine() -> Iterator[Engine]:
 
 
 @pytest.fixture
-def client(test_engine: Engine) -> Iterator[TestClient]:
+def client(
+    test_engine: Engine, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> Iterator[TestClient]:
+    """Give each test a client, empty tables and an empty upload folder."""
+    monkeypatch.setenv("UPLOAD_DIR", str(tmp_path))
+    Base.metadata.create_all(test_engine)
     """Give each test a client and empty tables."""
     Base.metadata.create_all(test_engine)
     TestSession = sessionmaker(bind=test_engine)

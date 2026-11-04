@@ -1,11 +1,13 @@
-"""API endpoints for letters (Briefe)."""
+"""API endpoints for letters (Briefe) and their uploaded files."""
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, UploadFile
+from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import Case, Letter
 from app.schemas import LetterCreate, LetterRead, LetterUpdate
+from app.storage import delete_file, get_media_type, get_upload_dir, save_upload
 
 router = APIRouter(prefix="/api/letters", tags=["Letters"])
 
@@ -63,6 +65,44 @@ def update_letter(
 
 @router.delete("/{letter_id}", status_code=204)
 def delete_letter(letter_id: int, db: Session = Depends(get_db)) -> None:
-    """Delete a letter."""
-    db.delete(get_letter_or_404(letter_id, db))
+    """Delete a letter and its uploaded file."""
+    letter = get_letter_or_404(letter_id, db)
+    file_name = letter.file_path
+
+    db.delete(letter)
     db.commit()
+
+    # The file goes last, so a database error can't leave a letter without its file.
+    delete_file(file_name)
+
+
+@router.post("/{letter_id}/file", response_model=LetterRead)
+def upload_letter_file(
+    letter_id: int, file: UploadFile, db: Session = Depends(get_db)
+) -> Letter:
+    """Save a photo or PDF for a letter, replacing any earlier file."""
+    letter = get_letter_or_404(letter_id, db)
+    old_file_name = letter.file_path
+
+    letter.file_path = save_upload(file)
+    db.commit()
+    db.refresh(letter)
+
+    delete_file(old_file_name)
+    return letter
+
+
+@router.get("/{letter_id}/file")
+def download_letter_file(
+    letter_id: int, db: Session = Depends(get_db)
+) -> FileResponse:
+    """Return a letter's uploaded file."""
+    letter = get_letter_or_404(letter_id, db)
+    if letter.file_path is None:
+        raise HTTPException(status_code=404, detail="Letter has no file")
+
+    path = get_upload_dir() / letter.file_path
+    if not path.exists():
+        raise HTTPException(status_code=404, detail="File not found")
+
+    return FileResponse(path, media_type=get_media_type(letter.file_path))
