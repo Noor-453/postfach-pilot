@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react'
 import { Link } from 'react-router'
 import type { Case } from '../api/types'
-import { daysUntil, formatDaysLeft, getCategoryColor } from '../utils/cases'
+import { daysUntil, formatDaysLeft, getCategoryColor, getDeadlineBadge } from '../utils/cases'
 
 interface Props {
   caseItem: Case
@@ -12,14 +12,6 @@ export default function CaseCard({ caseItem }: Props) {
   const { id, title, category, letter_count, next_deadline, is_urgent, has_missed_deadline } =
     caseItem
   const hasUpcomingDeadline = next_deadline !== null && daysUntil(next_deadline) >= 0
-
-  let badge = 'Keine Frist'
-  if (has_missed_deadline) {
-    badge = 'Frist verpasst'
-  } else if (next_deadline) {
-    badge = formatDaysLeft(next_deadline)
-  }
-
   const colorStyle = { '--category-color': getCategoryColor(category) } as CSSProperties
 
   return (
@@ -35,7 +27,9 @@ export default function CaseCard({ caseItem }: Props) {
               : ''}
           </span>
         </span>
-        <span className={is_urgent ? 'badge badge-urgent' : 'badge'}>{badge}</span>
+        <span className={is_urgent ? 'badge badge-urgent' : 'badge'}>
+          {getDeadlineBadge(caseItem)}
+        </span>
       </span>
     </Link>
   )

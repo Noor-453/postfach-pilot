@@ -247,3 +247,76 @@ body {
   background: var(--text);
   color: var(--bg);
 }
+
+.text-action {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.danger {
+  color: #ff9b9e;
+}
+
+.delete-case {
+  align-self: center;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.case-tab-standalone {
+  margin-block-end: 8px;
+  border-radius: 8px;
+}
+
+.badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block-start: 10px;
+}
+
+.badge-row .badge {
+  background: var(--surface-raised);
+}
+
+.letter-details {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 14px 0;
+}
+
+.letter-details dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.letter-details dd {
+  margin: 0;
+  font-size: 14px;
+}
+
+.letter-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-block-start: 12px;
+  border-block-start: 1px solid var(--border);
+}
+.inline-link {
+  color: var(--accent);
+}

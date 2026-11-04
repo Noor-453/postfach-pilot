@@ -1,3 +1,5 @@
+import type { Case, CaseStatus } from '../api/types'
+
 const MS_PER_DAY = 24 * 60 * 60 * 1000
 // Fixed colours for known categories, based on the Figma design
 const KNOWN_CATEGORY_COLORS: Record<string, string> = {
@@ -37,4 +39,31 @@ export function getCategoryColor(category: string): string {
 
   const sum = [...category].reduce((total, char) => total + char.charCodeAt(0), 0)
   return FALLBACK_COLORS[sum % FALLBACK_COLORS.length]
+}
+
+export const STATUS_LABELS: Record<CaseStatus, string> = {
+  open: 'Offen',
+  waiting: 'Wartet',
+  done: 'Erledigt',
+}
+
+/** Return the deadline text shown on a case's badge. */
+export function getDeadlineBadge(caseItem: Case): string {
+  if (caseItem.status === 'done') return STATUS_LABELS.done
+  if (caseItem.has_missed_deadline) return 'Frist verpasst'
+  if (caseItem.next_deadline) return formatDaysLeft(caseItem.next_deadline)
+  return 'Keine Frist'
+}
+
+/** Turn YYYY-MM-DD into the German format DD.MM.YYYY. */
+export function formatDate(isoDate: string): string {
+  const [year, month, day] = isoDate.split('-')
+  return `${day}.${month}.${year}`
+}
+
+/** Turn an amount such as "63.00" into "63,00 €". */
+export function formatAmount(amount: string): string {
+  return new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(
+    Number(amount),
+  )
 }
