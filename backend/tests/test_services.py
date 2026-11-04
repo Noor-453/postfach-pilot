@@ -1,0 +1,111 @@
+"""Tests for the deadline calculations."""
+
+from datetime import date, timedelta
+
+from app.models import Case, Letter
+from app.services import URGENT_WITHIN_DAYS, find_next_deadline, summarize_case
+
+TODAY = date(2026, 11, 3)
+
+
+def make_case(*deadlines: date | None, status: str = "open") -> Case:
+    """Build a case with one letter per deadline, without saving anything."""
+    letters = [Letter(sender="Test", deadline=deadline) for deadline in deadlines]
+    return Case(title="Test", category="Test", status=status, letters=letters)
+
+
+def days_from_today(days: int) -> date:
+    """Return a date relative to the real current date."""
+    return date.today() + timedelta(days=days)
+
+
+def test_case_without_letters_has_no_deadline() -> None:
+    assert find_next_deadline(make_case(), TODAY) is None
+
+
+def test_letters_without_deadlines_are_ignored() -> None:
+    assert find_next_deadline(make_case(None), TODAY) is None
+
+
+def test_earliest_upcoming_deadline_is_chosen() -> None:
+    case = make_case(date(2026, 12, 1), date(2026, 11, 8))
+
+    assert find_next_deadline(case, TODAY) == date(2026, 11, 8)
+
+
+def test_past_deadline_is_skipped_when_a_later_one_exists() -> None:
+    """A new Mahnung replaces the deadline of the old Bescheid."""
+    case = make_case(date(2026, 10, 20), date(2026, 11, 8))
+
+    assert find_next_deadline(case, TODAY) == date(2026, 11, 8)
+
+
+def test_deadline_today_still_counts_as_upcoming() -> None:
+    case = make_case(date(2026, 10, 20), TODAY)
+
+    assert find_next_deadline(case, TODAY) == TODAY
+
+
+def test_most_recent_deadline_is_used_when_all_have_passed() -> None:
+    case = make_case(date(2026, 9, 1), date(2026, 10, 20))
+
+    assert find_next_deadline(case, TODAY) == date(2026, 10, 20)
+
+
+def test_finished_case_has_no_deadline() -> None:
+    case = make_case(date(2026, 11, 8), status="done")
+
+    assert find_next_deadline(case, TODAY) is None
+
+
+def test_deadline_on_the_limit_is_urgent() -> None:
+    case = make_case(days_from_today(URGENT_WITHIN_DAYS))
+
+    assert summarize_case(case)["is_urgent"] is True
+
+
+def test_deadline_after_the_limit_is_not_urgent() -> None:
+    case = make_case(days_from_today(URGENT_WITHIN_DAYS + 1))
+
+    assert summarize_case(case)["is_urgent"] is False
+
+
+def test_overdue_deadline_is_urgent() -> None:
+    case = make_case(days_from_today(-1))
+
+    assert summarize_case(case)["is_urgent"] is True
+
+
+def test_finished_case_is_not_urgent() -> None:
+    case = make_case(days_from_today(1), status="done")
+
+    assert summarize_case(case)["is_urgent"] is False
+
+
+def test_case_summary_counts_letters() -> None:
+    case = make_case(None, days_from_today(30))
+
+    assert summarize_case(case)["letter_count"] == 2
+
+
+
+def test_passed_deadline_stays_urgent_when_no_later_one_exists() -> None:
+    """A missed deadline stays urgent until the case is marked as done."""
+    most_recent = days_from_today(-1)
+    case = make_case(days_from_today(-30), most_recent)
+
+    summary = summarize_case(case)
+
+    assert summary["next_deadline"] == most_recent
+    assert summary["is_urgent"] is True
+
+
+def test_missed_deadline_stays_urgent_when_a_later_one_is_far_away() -> None:
+    """A missed deadline stays urgent until the case is marked as done."""
+    later = days_from_today(URGENT_WITHIN_DAYS + 1)
+    case = make_case(days_from_today(-1), later)
+
+    summary = summarize_case(case)
+
+    assert summary["next_deadline"] == later
+    assert summary["is_urgent"] is True

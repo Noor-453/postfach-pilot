@@ -26,11 +26,21 @@ def find_next_deadline(case: Case, today: date) -> date | None:
     return min(upcoming) if upcoming else max(deadlines)
 
 
+def is_case_urgent(case: Case, today: date) -> bool:
+    """Check whether an unfinished case has a missed or approaching deadline."""
+    if case.status == "done":
+        return False
+
+    urgent_limit = today + timedelta(days=URGENT_WITHIN_DAYS)
+    return any(
+        letter.deadline is not None and letter.deadline <= urgent_limit
+        for letter in case.letters
+    )
+
+
 def summarize_case(case: Case) -> dict[str, Any]:
     """Combine a case's stored and calculated values for the API response."""
     today = date.today()
-    next_deadline = find_next_deadline(case, today)
-    urgent_limit = today + timedelta(days=URGENT_WITHIN_DAYS)
 
     return {
         "id": case.id,
@@ -39,6 +49,6 @@ def summarize_case(case: Case) -> dict[str, Any]:
         "status": case.status,
         "created_at": case.created_at,
         "letter_count": len(case.letters),
-        "next_deadline": next_deadline,
-        "is_urgent": next_deadline is not None and next_deadline <= urgent_limit,
+        "next_deadline": find_next_deadline(case, today),
+        "is_urgent": is_case_urgent(case, today),
     }
