@@ -52,3 +52,20 @@ def summarize_case(case: Case) -> dict[str, Any]:
         "next_deadline": find_next_deadline(case, today),
         "is_urgent": is_case_urgent(case, today),
     }
+
+
+
+def sort_by_next_deadline(summaries: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Put the soonest deadline first, and cases without a deadline last."""
+    return sorted(summaries, key=lambda case: case["next_deadline"] or date.max)
+
+
+def count_by_status(summaries: list[dict[str, Any]]) -> dict[str, int]:
+    """Count cases for the Postfach-Status, placing each case in one group."""
+    counts = {"urgent": 0, "open": 0, "waiting": 0, "done": 0}
+
+    for case in summaries:
+        group = "urgent" if case["is_urgent"] else case["status"]
+        counts[group] += 1
+
+    return counts

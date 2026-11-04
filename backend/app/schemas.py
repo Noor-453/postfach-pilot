@@ -93,3 +93,15 @@ class CaseDetail(CaseRead):
     """A case with all its letters."""
 
     letters: list[LetterRead]
+
+
+
+class DashboardRead(BaseModel):
+    """The data for the Dashboard screen."""
+
+    total_cases: int
+    urgent: int
+    open: int
+    waiting: int
+    done: int
+    open_cases: list[CaseRead]

@@ -1,6 +1,5 @@
 """API endpoints for cases (Vorgänge)."""
 
-from datetime import date
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -10,7 +9,7 @@ from sqlalchemy.orm import Session, selectinload
 from app.database import get_db
 from app.models import Case
 from app.schemas import CaseCreate, CaseDetail, CaseRead, CaseStatus, CaseUpdate
-from app.services import summarize_case
+from app.services import sort_by_next_deadline, summarize_case
 from app.storage import delete_file
 
 router = APIRouter(prefix="/api/cases", tags=["Cases"])
@@ -40,10 +39,7 @@ def list_cases(
         query = query.where(Case.status == status)
 
     summaries = [summarize_case(case) for case in db.scalars(query).all()]
-
-    # Cases without a deadline go last.
-    summaries.sort(key=lambda case: case["next_deadline"] or date.max)
-    return summaries
+    return sort_by_next_deadline(summaries)
 
 
 @router.post("", response_model=CaseRead, status_code=201)
