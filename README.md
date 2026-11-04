@@ -17,10 +17,27 @@ Projekt im Modul **Angewandte LLMs** (BHT Berlin, WiSe 2026/27), Nour el Houda T
 
 ```
 postfach-pilot/
-├── backend/        FastAPI-Anwendung, Datenbankmodelle, Migrationen
-├── frontend/       React-Anwendung
-├── compose.yml     Startet Frontend, Backend und Datenbank
-└── .env.example    Vorlage für die Umgebungsvariablen
+├── backend/
+│   ├── app/
+│   │   ├── routers/      API-Endpunkte für Vorgänge, Briefe und Dashboard
+│   │   ├── main.py       Einstiegspunkt der API
+│   │   ├── database.py   Datenbankverbindung
+│   │   ├── models.py     Datenbanktabellen
+│   │   ├── schemas.py    Eingaben und Antworten der API
+│   │   ├── services.py   Berechnete Werte wie Dringlichkeit und Sortierung
+│   │   └── storage.py    Hochgeladene Dateien prüfen und speichern
+│   ├── migrations/       Alembic-Migrationen
+│   └── tests/            Automatische Tests mit pytest
+├── frontend/
+│   └── src/
+│       ├── api/          API-Aufrufe und TypeScript-Typen
+│       ├── components/   Wiederverwendbare Bausteine wie Layout und Karten
+│       ├── pages/        Dashboard, Vorgänge, Vorgang, Brief hinzufügen, Chat
+│       ├── utils/        Fristen, Kategoriefarben und Formatierung
+│       ├── App.tsx       Zuordnung der URLs zu den Seiten
+│       └── index.css     Styles der Anwendung
+├── compose.yml           Startet Frontend, Backend und Datenbank
+└── .env.example          Vorlage für die Umgebungsvariablen
 ```
 
 ## Starten
