@@ -37,3 +37,18 @@ export interface Dashboard {
   done: number
   open_cases: Case[]
 }
+
+export interface CaseInput {
+  title: string
+  category: string
+}
+
+export interface LetterInput {
+  case_id: number
+  sender: string
+  letter_type: string | null
+  letter_date: string | null
+  reference_number: string | null
+  amount: string | null
+  deadline: string | null
+}

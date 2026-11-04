@@ -3,6 +3,7 @@ import Layout from './components/Layout'
 import DashboardPage from './pages/DashboardPage'
 import CaseDetailPage from './pages/CaseDetailPage'
 import CasesPage from './pages/CasesPage'
+import AddLetterPage from './pages/AddLetterPage'
 
 // Temporary: replaced as each screen is built
 function Placeholder({ title }: { title: string }) {
@@ -15,7 +16,7 @@ export default function App() {
       <Routes>
         <Route element={<Layout />}>
           <Route path="/" element={<DashboardPage />} />
-          <Route path="/letters/new" element={<Placeholder title="Brief hinzufügen" />} />
+          <Route path="/letters/new" element={<AddLetterPage/>} />
           <Route path="/cases" element={<CasesPage />} />
           <Route path="/cases/:id" element={<CaseDetailPage />} />
           <Route path="/chat" element={<Placeholder title="Chat" />} />
