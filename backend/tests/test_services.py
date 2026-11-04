@@ -3,7 +3,7 @@
 from datetime import date, timedelta
 
 from app.models import Case, Letter
-from app.services import URGENT_WITHIN_DAYS, find_next_deadline, summarize_case
+from app.services import URGENT_WITHIN_DAYS, find_next_deadline, summarize_case, sort_by_next_deadline
 
 TODAY = date(2026, 11, 3)
 
@@ -130,3 +130,12 @@ def test_done_case_has_no_missed_deadline() -> None:
     case.status = "done"
 
     assert summarize_case(case)["has_missed_deadline"] is False
+
+
+
+def test_missed_deadline_sorts_before_sooner_upcoming_deadline() -> None:
+    """A missed deadline comes first, even if its next deadline is far away."""
+    missed = {"has_missed_deadline": True, "next_deadline": days_from_today(30)}
+    upcoming = {"has_missed_deadline": False, "next_deadline": days_from_today(3)}
+
+    assert sort_by_next_deadline([upcoming, missed]) == [missed, upcoming]

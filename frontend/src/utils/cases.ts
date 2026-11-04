@@ -1,5 +1,15 @@
 const MS_PER_DAY = 24 * 60 * 60 * 1000
-const CATEGORY_COLORS = ['#34d399', '#6d8cff', '#fb923c', '#c084fc', '#f472b6', '#2dd4bf']
+// Fixed colours for known categories, based on the Figma design
+const KNOWN_CATEGORY_COLORS: Record<string, string> = {
+  krankenkasse: '#34d399',
+  'behörde': '#6d8cff',
+  beitragsservice: '#fb923c',
+  finanzamt: '#c084fc',
+  bank: '#fbbf24',
+}
+
+// Used for any other category
+const FALLBACK_COLORS = ['#f472b6', '#2dd4bf', '#a3e635']
 
 /** Count the days from today until a date given as YYYY-MM-DD. */
 export function daysUntil(isoDate: string): number {
@@ -20,8 +30,11 @@ export function formatDaysLeft(isoDate: string): string {
   return days === 1 ? 'Noch 1 Tag' : `Noch ${days} Tage`
 }
 
-/** Give each category a colour that stays the same on every visit. */
+/** Return a category's fixed colour, or a stable fallback for other categories. */
 export function getCategoryColor(category: string): string {
+  const knownColor = KNOWN_CATEGORY_COLORS[category.trim().toLowerCase()]
+  if (knownColor) return knownColor
+
   const sum = [...category].reduce((total, char) => total + char.charCodeAt(0), 0)
-  return CATEGORY_COLORS[sum % CATEGORY_COLORS.length]
+  return FALLBACK_COLORS[sum % FALLBACK_COLORS.length]
 }

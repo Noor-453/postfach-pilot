@@ -66,8 +66,14 @@ def summarize_case(case: Case) -> dict[str, Any]:
 
 
 def sort_by_next_deadline(summaries: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Put the soonest deadline first, and cases without a deadline last."""
-    return sorted(summaries, key=lambda case: case["next_deadline"] or date.max)
+    """Put missed deadlines first, then the soonest deadline, then no deadline."""
+    return sorted(
+        summaries,
+        key=lambda case: (
+            not case["has_missed_deadline"],
+            case["next_deadline"] or date.max,
+        ),
+    )
 
 
 def count_by_status(summaries: list[dict[str, Any]]) -> dict[str, int]:
