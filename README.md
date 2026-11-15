@@ -25,6 +25,7 @@ postfach-pilot/
 │   │   ├── models.py     Datenbanktabellen
 │   │   ├── schemas.py    Eingaben und Antworten der API
 │   │   ├── services.py   Berechnete Werte wie Dringlichkeit und Sortierung
+│   │   ├── seed.py       Demo-Daten anlegen (löscht vorhandene Daten)
 │   │   └── storage.py    Hochgeladene Dateien prüfen und speichern
 │   ├── migrations/       Alembic-Migrationen
 │   └── tests/            Automatische Tests mit pytest
@@ -46,9 +47,13 @@ Voraussetzung: Docker Desktop läuft.
 
 ```bash
 cp .env.example .env
-docker compose up -d
-docker compose exec backend alembic upgrade head
+docker compose up -d --build
+docker compose exec backend python -m app.seed
 ```
+
+- `.env` enthält Zugangsdaten und liegt deshalb nicht im Repository. `.env.example` ist die Vorlage.
+- Beim Start führt das Backend automatisch `alembic upgrade head` aus und legt so die Tabellen an.
+- `app.seed` legt fünf Demo-Vorgänge an, deren Fristen sich nach dem heutigen Datum richten. **Achtung:** Der Befehl löscht vorher alle vorhandenen Vorgänge, Briefe und Dateien.
 
 | Dienst | Adresse |
 |---|---|
@@ -57,7 +62,15 @@ docker compose exec backend alembic upgrade head
 | API-Dokumentation | http://localhost:8000/docs |
 | Health-Check | http://localhost:8000/api/health |
 
-Stoppen: `docker compose down`
+Stoppen: `docker compose down` (die Daten bleiben erhalten). `docker compose down -v` löscht auch Datenbank und Uploads.
+
+## Tests
+
+```bash
+docker compose exec backend pytest -v
+docker compose exec frontend npm run lint
+docker compose exec frontend npm run build
+```
 
 ## Datenbank ändern
 
