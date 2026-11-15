@@ -386,9 +386,22 @@ button:disabled {
   outline: none;
 }
 
+/* iOS Safari gives date fields a fixed minimum width and centred text */
+.field input[type="date"] {
+  min-width: 0;
+  min-height: 46px;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.field input[type="date"]::-webkit-date-and-time-value {
+  text-align: start;
+}
+
 .field-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  /* minmax(0, 1fr): equal columns that may shrink below their content width */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
 
@@ -464,10 +477,21 @@ button:disabled {
   background: var(--bg);
 }
 
+/* Covers the gap between composer and navigation, so messages can't show through */
+.chat-composer::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 100%;
+  height: 88px;
+  background: var(--bg);
+}
+
 .chat-suggestions {
   display: flex;
-  flex-wrap: wrap;
   gap: 8px;
+  overflow-x: auto;        /* swipe sideways if they don't fit */
+  scrollbar-width: none;   /* hide the scrollbar */
 }
 
 .chip {
@@ -479,6 +503,8 @@ button:disabled {
   font: inherit;
   font-size: 13px;
   cursor: pointer;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .chip:hover:not(:disabled) {
