@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link } from 'react-router'
-import { Send, Trash2 } from 'lucide-react'
+import { MessageCircle, Send, Trash2 } from 'lucide-react'
 import { getDashboard } from '../api/client'
 import type { Case } from '../api/types'
 import { getDeadlineBadge } from '../utils/cases'
@@ -99,13 +99,19 @@ export default function ChatPage() {
   }
 
   return (
-    <div className="page">
+    <div className="page chat-page">
       <div>
         <h1 className="page-title">Frag dein Postfach</h1>
         <p className="muted">Antworten stützen sich nur auf deine gespeicherten Vorgänge.</p>
       </div>
 
       <div className="chat-messages" aria-live="polite">
+                {messages.length === 0 && (
+          <div className="chat-empty">
+            <MessageCircle size={32} aria-hidden="true" />
+            <p className="chat-empty-title">Wie kann ich dir heute helfen?</p>
+          </div>
+        )}
         {messages.map((message) => (
           <div key={message.id} className={`chat-message chat-${message.role}`}>
             <p>{message.text}</p>
@@ -154,7 +160,7 @@ export default function ChatPage() {
             value={input}
             onChange={(event) => setInput(event.target.value)}
           />
-          <button type="submit" className="button button-primary" aria-label="Frage senden" disabled={isAnswering}>
+          <button type="submit" className="button chat-send" aria-label="Frage senden" disabled={isAnswering}>
             <Send size={18} aria-hidden="true" />
           </button>
         </form>

@@ -392,11 +392,35 @@ button:disabled {
   gap: 12px;
 }
 
+
+.chat-page {
+  min-height: calc(100dvh - 161px);/* Chat fills the screen: 100dvh minus header (57px), top padding (16px) and nav space (88px) */
+}
+
+
 .chat-messages {
   display: flex;
-  min-height: 120px;
+  flex: 1; /* Takes all free space, so the composer sits at the bottom */
   flex-direction: column;
   gap: 12px;
+}
+
+/* Shown in the middle of the empty chat area */
+.chat-empty {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-align: center;
+  color: var(--muted);
+}
+
+.chat-empty-title {
+  margin: 0;
+  color: var(--text);
+  font-weight: 600;
 }
 
 .chat-message {
@@ -457,6 +481,10 @@ button:disabled {
   cursor: pointer;
 }
 
+.chip:hover:not(:disabled) {
+  background: var(--surface-raised);
+}
+
 .chat-form {
   display: flex;
   gap: 8px;
@@ -472,6 +500,18 @@ button:disabled {
   color: var(--text);
   font: inherit;
   font-size: 16px;
+}
+
+/* Send button uses the accent blue instead of the white primary style */
+.chat-send {
+  flex-shrink: 0;
+  width: 48px;
+  background: var(--accent);
+  color: #fff;
+}
+
+.chat-send:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 85%, white);
 }
 
 .field select {
