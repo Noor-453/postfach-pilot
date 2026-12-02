@@ -5,15 +5,26 @@ import type {
   CaseStatus,
   Dashboard,
   Letter,
+  LetterAnalysis,
   LetterInput,
 } from './types'
+
+/** An error from the backend, with its HTTP status code (e.g. 503). */
+export class ApiError extends Error {
+  status: number
+
+  constructor(status: number) {
+    super(`Die Anfrage ist fehlgeschlagen (${status}).`)
+    this.status = status
+  }
+}
 
 /** Send a request to the backend and return its JSON response. */
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const response = await fetch(`/api${path}`, options)
 
   if (!response.ok) {
-    throw new Error(`Die Anfrage ist fehlgeschlagen (${response.status}).`)
+    throw new ApiError(response.status)
   }
 
   // 204 means "success, no content", so there is no JSON to read
@@ -59,6 +70,14 @@ export async function deleteCase(caseId: number): Promise<void> {
 
 export function createLetter(data: LetterInput): Promise<Letter> {
   return request<Letter>('/letters', jsonOptions('POST', data))
+}
+
+/** Let the language model read a letter. Nothing is saved (NF2). */
+export function analyzeLetter(file: File): Promise<LetterAnalysis> {
+  const body = new FormData()
+  body.append('file', file)
+
+  return request<LetterAnalysis>('/letters/analyze', { method: 'POST', body })
 }
 
 export async function uploadLetterFile(letterId: number, file: File): Promise<void> {

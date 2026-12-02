@@ -52,3 +52,22 @@ export interface LetterInput {
   amount: string | null
   deadline: string | null
 }
+
+/** What the language model recognized in a letter (POST /api/letters/analyze). */
+export interface LetterAnalysis {
+  is_official_letter: boolean
+  sender: string
+  letter_date: string | null
+  reference_number: string | null
+  other_references: string[]
+  amount: number | null
+  deadline: string | null
+  deadline_note: string | null
+  letter_type: string
+  category: string
+  case_title: string
+  // Added by the backend (F7): the folder it probably belongs to, and why
+  suggested_case: { case_id: number; case_title: string; reason: string } | null
+  // Added by the backend: a saved letter that is probably the same one
+  duplicate: { letter_id: number; case_id: number; case_title: string } | null
+}

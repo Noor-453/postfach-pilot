@@ -556,3 +556,34 @@ input:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
+
+/* Postfach Pilot: hints after the letter analysis (yellow = please check) */
+.analysis-notice {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(250, 204, 21, 0.55);
+  background: rgba(250, 204, 21, 0.12);
+  color: #fde68a;
+}
+
+/* Probably the same letter again (red = stop and decide) */
+.duplicate-notice {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(248, 113, 113, 0.6);
+  background: rgba(248, 113, 113, 0.12);
+  color: #fecaca;
+}
+
+.analysis-notice p,
+.duplicate-notice p {
+  margin: 0;
+}
+
+.notice-icon {
+  vertical-align: -3px;
+}

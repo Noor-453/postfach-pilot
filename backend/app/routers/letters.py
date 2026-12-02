@@ -4,10 +4,11 @@ from fastapi import APIRouter, Depends, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
+from app.case_matching import LetterAnalysisResponse, add_case_info
 from app.database import get_db
-from app.models import Case, Letter
-from app.letter_analysis import LetterExtraction, LetterFileError, analyze_letter
+from app.letter_analysis import LetterFileError, analyze_letter
 from app.llm import LLMError
+from app.models import Case, Letter
 from app.schemas import LetterCreate, LetterRead, LetterUpdate
 from app.storage import (
     MAX_FILE_SIZE,
@@ -47,11 +48,15 @@ def create_letter(data: LetterCreate, db: Session = Depends(get_db)) -> Letter:
     return letter
 
 
-@router.post("/analyze", response_model=LetterExtraction)
-def analyze_letter_file(file: UploadFile) -> LetterExtraction:
+@router.post("/analyze", response_model=LetterAnalysisResponse)
+def analyze_letter_file(
+    file: UploadFile, db: Session = Depends(get_db)
+) -> LetterAnalysisResponse:
     """Read a photo or PDF with the language model and return the recognized details.
 
-    Nothing is saved here: the user checks and corrects the result first (F5, NF2).
+    Also suggests the case the letter belongs to (F7) and warns if it is
+    probably already saved. Nothing is saved here: the user checks and
+    corrects the result first (F5, NF2).
     """
     data = file.file.read(MAX_FILE_SIZE + 1)
     if not data:
@@ -78,7 +83,9 @@ def analyze_letter_file(file: UploadFile) -> LetterExtraction:
             status_code=422, detail="This does not look like an official letter"
         )
 
-    return result
+    # F7: suggest an existing case, and warn if the letter is probably saved already
+    return add_case_info(db, result)
+
 
 @router.get("/{letter_id}", response_model=LetterRead)
 def get_letter(letter_id: int, db: Session = Depends(get_db)) -> Letter:

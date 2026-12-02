@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import type { ChangeEvent, FormEvent } from 'react'
-import { useNavigate } from 'react-router'
-import { Camera, FileCheck, FolderUp } from 'lucide-react'
+import { Link, useNavigate } from 'react-router'
+import { Camera, FileCheck, FolderUp, Sparkles, TriangleAlert } from 'lucide-react'
 import {
+  ApiError,
+  analyzeLetter,
   createCase,
   createLetter,
   deleteCase,
@@ -10,20 +12,35 @@ import {
   getCases,
   uploadLetterFile,
 } from '../api/client'
-import type { Case } from '../api/types'
+import type { Case, LetterAnalysis } from '../api/types'
 
 const NEW_CASE = 'new'
 const MAX_FILE_SIZE = 15 * 1024 * 1024
 const ALLOWED_FILE_TYPES = ['application/pdf', 'image/jpeg', 'image/png']
+// Same categories the language model chooses from (app/letter_analysis.py)
 const CATEGORY_SUGGESTIONS = [
-  'Behörde',
-  'Krankenkasse',
-  'Beitragsservice',
-  'Finanzamt',
-  'Bank',
+  'Aufenthalt',
+  'Meldewesen',
+  'Krankenversicherung',
+  'Rundfunkbeitrag',
+  'Steuern',
   'Hochschule',
-  'Vermieter',
+  'Arbeit',
+  'Bank',
+  'Wohnen',
+  'Sonstiges',
 ]
+
+// What the user sees for each error status of POST /api/letters/analyze
+const ANALYZE_ERRORS: Record<number, string> = {
+  400: 'Die Datei konnte nicht gelesen werden. Bitte wähle ein anderes Foto oder PDF.',
+  413: 'Die Datei darf höchstens 15 MB groß sein.',
+  415: 'Bitte wähle eine PDF-, JPEG- oder PNG-Datei.',
+  422: 'Das sieht nicht wie ein Brief einer Behörde oder Firma aus. Die Datei wurde nicht gespeichert.',
+  502: 'Die Analyse ist fehlgeschlagen. Bitte versuche es noch einmal oder trage die Angaben selbst ein.',
+  503: 'Die Analyse ist gerade nicht verfügbar. Du kannst die Angaben selbst eintragen.',
+  504: 'Die Analyse hat zu lange gedauert. Bitte versuche es noch einmal oder trage die Angaben selbst ein.',
+}
 
 /** Read a form field as trimmed text. */
 function getText(form: FormData, name: string): string {
@@ -43,13 +60,21 @@ export default function AddLetterPage() {
   const [file, setFile] = useState<File | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [isSaving, setIsSaving] = useState(false)
+  const [isAnalyzing, setIsAnalyzing] = useState(false)
+  // The model's suggestions; the user checks and corrects them before saving (F5)
+  const [analysis, setAnalysis] = useState<LetterAnalysis | null>(null)
+  // Changing this key rebuilds the form fields, so they show the new suggestions
+  const [formKey, setFormKey] = useState(0)
+  // The user confirmed that a probable duplicate is a different letter
+  const [allowDuplicate, setAllowDuplicate] = useState(false)
 
   useEffect(() => {
     let ignore = false
 
     getCases()
       .then((data) => {
-        if (!ignore) setCases(data.filter((caseItem) => caseItem.status !== 'done'))
+        // All folders, also finished ones: a new TK letter still belongs in the TK folder
+        if (!ignore) setCases(data)
       })
       .catch(() => {
         if (!ignore) setError('Bestehende Vorgänge konnten nicht geladen werden.')
@@ -74,6 +99,34 @@ export default function AddLetterPage() {
     } else {
       setError(null)
       setFile(chosenFile)
+      setAnalysis(null)
+      setAllowDuplicate(false)
+    }
+  }
+
+  async function handleAnalyze() {
+    if (!file) return
+
+    setIsAnalyzing(true)
+    setError(null)
+
+    try {
+      const result = await analyzeLetter(file)
+      setAnalysis(result)
+      setAllowDuplicate(false)
+      // F7: pick the suggested folder; the user can still change it
+      setSelectedCase(result.suggested_case ? String(result.suggested_case.case_id) : NEW_CASE)
+      setFormKey((key) => key + 1)
+    } catch (caught) {
+      const status = caught instanceof ApiError ? caught.status : 0
+      setError(
+        ANALYZE_ERRORS[status] ??
+          'Die Analyse ist fehlgeschlagen. Du kannst die Angaben selbst eintragen.',
+      )
+      // F3 / NF2: a rejected document is not kept
+      if (status === 422) setFile(null)
+    } finally {
+      setIsAnalyzing(false)
     }
   }
 
@@ -139,7 +192,7 @@ export default function AddLetterPage() {
     <div className="page">
       <div>
         <h1 className="page-title">Neuer Brief</h1>
-        <p className="muted">Foto oder PDF hochladen und Angaben eintragen</p>
+        <p className="muted">Foto oder PDF hochladen, analysieren lassen und Angaben prüfen</p>
       </div>
 
       {error && <p role="alert" className="error-message">{error}</p>}
@@ -177,9 +230,59 @@ export default function AddLetterPage() {
               'PDF, JPEG oder PNG, höchstens 15 MB'
             )}
           </p>
+
+          {file && (
+            <button
+              type="button"
+              className="button button-primary"
+              onClick={() => void handleAnalyze()}
+              disabled={isAnalyzing || isSaving}
+            >
+              <Sparkles size={18} aria-hidden="true" />
+              {isAnalyzing ? 'Brief wird gelesen …' : 'Brief analysieren'}
+            </button>
+          )}
+
+          {analysis?.duplicate && !allowDuplicate && (
+            <div role="alert" className="duplicate-notice">
+              <p>
+                <TriangleAlert size={18} aria-hidden="true" className="notice-icon" />{' '}
+                <strong>Wahrscheinlich schon gespeichert</strong> im Ordner „
+                {analysis.duplicate.case_title}“.
+              </p>
+              <div className="action-row">
+                <Link className="button" to={`/cases/${analysis.duplicate.case_id}`}>
+                  Zum Ordner
+                </Link>
+                <button type="button" className="button" onClick={() => setAllowDuplicate(true)}>
+                  Trotzdem speichern
+                </button>
+              </div>
+            </div>
+          )}
+
+          {analysis && (
+            <div role="status" className="analysis-notice">
+              <p>
+                <TriangleAlert size={18} aria-hidden="true" className="notice-icon" />{' '}
+                <strong>Automatisch erkannt.</strong> Bitte prüfe alle Angaben vor dem Speichern.
+              </p>
+              {analysis.suggested_case && (
+                <p>
+                  <strong>Ordner:</strong> {analysis.suggested_case.case_title} –{' '}
+                  {analysis.suggested_case.reason}
+                </p>
+              )}
+              {!analysis.deadline && analysis.deadline_note && (
+                <p>
+                  <strong>Hinweis zur Frist:</strong> {analysis.deadline_note}
+                </p>
+              )}
+            </div>
+          )}
         </section>
 
-        <section className="card form-fields">
+        <section key={`case-${formKey}`} className="card form-fields">
           <h2 className="card-title">Vorgang</h2>
 
           <label className="field">
@@ -198,11 +301,23 @@ export default function AddLetterPage() {
             <>
               <label className="field">
                 Titel *
-                <input name="title" required maxLength={200} placeholder="z. B. Rundfunkbeitrag" />
+                <input
+                  name="title"
+                  required
+                  maxLength={200}
+                  placeholder="z. B. Rundfunkbeitrag"
+                  defaultValue={analysis?.case_title ?? ''}
+                />
               </label>
               <label className="field">
                 Kategorie *
-                <input name="category" required maxLength={50} list="category-suggestions" />
+                <input
+                  name="category"
+                  required
+                  maxLength={50}
+                  list="category-suggestions"
+                  defaultValue={analysis?.category ?? ''}
+                />
                 <datalist id="category-suggestions">
                   {CATEGORY_SUGGESTIONS.map((category) => (
                     <option key={category} value={category} />
@@ -213,40 +328,60 @@ export default function AddLetterPage() {
           )}
         </section>
 
-        <section className="card form-fields">
+        <section key={`letter-${formKey}`} className="card form-fields">
           <h2 className="card-title">Angaben zum Brief</h2>
 
           <label className="field">
             Absender *
-            <input name="sender" required maxLength={200} />
+            <input name="sender" required maxLength={200} defaultValue={analysis?.sender ?? ''} />
           </label>
           <label className="field">
             Art des Briefs
-            <input name="letter_type" maxLength={100} placeholder="z. B. Mahnung" />
+            <input
+              name="letter_type"
+              maxLength={100}
+              placeholder="z. B. Mahnung"
+              defaultValue={analysis?.letter_type ?? ''}
+            />
           </label>
           <label className="field">
             Aktenzeichen
-            <input name="reference_number" maxLength={100} />
+            <input
+              name="reference_number"
+              maxLength={100}
+              defaultValue={analysis?.reference_number ?? ''}
+            />
           </label>
 
           <div className="field-grid">
             <label className="field">
               Datum
-              <input name="letter_date" type="date" />
+              <input name="letter_date" type="date" defaultValue={analysis?.letter_date ?? ''} />
             </label>
             <label className="field">
               Frist
-              <input name="deadline" type="date" />
+              <input name="deadline" type="date" defaultValue={analysis?.deadline ?? ''} />
             </label>
           </div>
 
           <label className="field">
             Betrag in Euro
-            <input name="amount" type="number" min="0" max="99999999.99" step="0.01" />
+            <input
+              name="amount"
+              type="number"
+              min="0"
+              max="99999999.99"
+              step="0.01"
+              defaultValue={analysis?.amount ?? ''}
+            />
           </label>
         </section>
 
-        <button type="submit" className="button button-primary" disabled={isSaving}>
+        <button
+          type="submit"
+          className="button button-primary"
+          disabled={isSaving || isAnalyzing || (Boolean(analysis?.duplicate) && !allowDuplicate)}
+        >
           {isSaving ? 'Wird gespeichert …' : 'Brief speichern'}
         </button>
       </form>
