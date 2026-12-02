@@ -6,8 +6,17 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import Case, Letter
+from app.letter_analysis import LetterExtraction, LetterFileError, analyze_letter
+from app.llm import LLMError
 from app.schemas import LetterCreate, LetterRead, LetterUpdate
-from app.storage import delete_file, get_media_type, get_upload_dir, save_upload
+from app.storage import (
+    MAX_FILE_SIZE,
+    delete_file,
+    detect_extension,
+    get_media_type,
+    get_upload_dir,
+    save_upload,
+)
 
 router = APIRouter(prefix="/api/letters", tags=["Letters"])
 
@@ -37,6 +46,39 @@ def create_letter(data: LetterCreate, db: Session = Depends(get_db)) -> Letter:
     db.refresh(letter)
     return letter
 
+
+@router.post("/analyze", response_model=LetterExtraction)
+def analyze_letter_file(file: UploadFile) -> LetterExtraction:
+    """Read a photo or PDF with the language model and return the recognized details.
+
+    Nothing is saved here: the user checks and corrects the result first (F5, NF2).
+    """
+    data = file.file.read(MAX_FILE_SIZE + 1)
+    if not data:
+        raise HTTPException(status_code=400, detail="The file is empty")
+    if len(data) > MAX_FILE_SIZE:
+        raise HTTPException(status_code=413, detail="File is larger than 15 MB")
+
+    extension = detect_extension(data[:16])
+    if extension is None:
+        raise HTTPException(
+            status_code=415, detail="Only PDF, JPEG and PNG files are allowed"
+        )
+
+    try:
+        result = analyze_letter(data, extension)
+    except LetterFileError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except LLMError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
+
+    # F3: private or unsuitable documents are rejected (and never saved, NF2).
+    if not result.is_official_letter:
+        raise HTTPException(
+            status_code=422, detail="This does not look like an official letter"
+        )
+
+    return result
 
 @router.get("/{letter_id}", response_model=LetterRead)
 def get_letter(letter_id: int, db: Session = Depends(get_db)) -> Letter:
