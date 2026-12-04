@@ -1,5 +1,6 @@
+import { useState } from 'react'
 import { FileText, Trash2 } from 'lucide-react'
-import { getLetterFileUrl } from '../api/client'
+import { openLetterFile } from '../api/client'
 import type { Letter } from '../api/types'
 import { formatAmount, formatDate } from '../utils/cases'
 
@@ -11,6 +12,13 @@ interface Props {
 
 /** One letter with the details stored for it. */
 export default function LetterCard({ letter, disabled, onDelete }: Props) {
+  const [fileError, setFileError] = useState(false)
+
+  function handleOpenFile() {
+    setFileError(false)
+    openLetterFile(letter.id).catch(() => setFileError(true))
+  }
+
   const details = [
     { label: 'Datum', value: letter.letter_date && formatDate(letter.letter_date) },
     { label: 'Aktenzeichen', value: letter.reference_number },
@@ -34,9 +42,9 @@ export default function LetterCard({ letter, disabled, onDelete }: Props) {
 
       <div className="letter-actions">
         {letter.has_file ? (
-          <a href={getLetterFileUrl(letter.id)} target="_blank" rel="noreferrer" className="text-action">
+          <button type="button" className="text-action" onClick={handleOpenFile}>
             <FileText size={16} aria-hidden="true" /> Datei öffnen
-          </a>
+          </button>
         ) : (
           <span className="muted">Keine Datei</span>
         )}
@@ -44,6 +52,8 @@ export default function LetterCard({ letter, disabled, onDelete }: Props) {
           <Trash2 size={16} aria-hidden="true" /> Brief löschen
         </button>
       </div>
+
+      {fileError && <p role="alert" className="error-message">Die Datei konnte nicht geöffnet werden.</p>}
     </article>
   )
 }

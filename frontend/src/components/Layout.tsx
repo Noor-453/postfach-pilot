@@ -1,5 +1,6 @@
 import { NavLink, Outlet } from 'react-router'
-import { FilePlus, Folder, House, Mail, MessageCircle } from 'lucide-react'
+import { FilePlus, Folder, House, LogOut, Mail, MessageCircle } from 'lucide-react'
+import { useAuth } from '../auth/context'
 
 const NAV_ITEMS = [
   { to: '/', label: 'Start', icon: House },
@@ -10,11 +11,19 @@ const NAV_ITEMS = [
 
 /** Shared frame of every screen: header, current page and bottom navigation. */
 export default function Layout() {
+  const { user, logout } = useAuth()
+
   return (
     <div className="app-shell">
       <header className="app-header">
         <Mail size={18} aria-hidden="true" />
         <span>Postfach Pilot</span>
+        <div className="header-user">
+          <span className="muted">{user?.name}</span>
+          <button type="button" className="text-action" onClick={logout}>
+            <LogOut size={16} aria-hidden="true" /> Abmelden
+          </button>
+        </div>
       </header>
 
       <main className="app-main">

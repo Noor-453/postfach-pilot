@@ -607,3 +607,54 @@ input:focus-visible {
 .status-switch .button {
   padding-inline: 14px;
 }
+/* --- Login (F1) --- */
+.auth-shell {
+  display: flex;
+  min-height: 100dvh;
+  max-width: 420px;
+  margin-inline: auto;
+  padding: 24px 16px;
+  flex-direction: column;
+  justify-content: center;
+  gap: 20px;
+}
+
+.auth-brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.auth-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.auth-switch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.auth-switch .text-action {
+  color: var(--accent);
+}
+
+.auth-loading {
+  padding: 24px 16px;
+  text-align: center;
+}
+
+.header-user {
+  display: flex;
+  margin-inline-start: auto;
+  align-items: center;
+  gap: 12px;
+  font-weight: 400;
+}

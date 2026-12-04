@@ -5,10 +5,10 @@ import { getDashboard } from '../api/client'
 import type { Dashboard } from '../api/types'
 import CaseCard from '../components/CaseCard'
 import StatusOverview from '../components/StatusOverview'
-
-const DEMO_USER_NAME = 'Amira'
+import { useAuth } from '../auth/context'
 
 export default function DashboardPage() {
+  const { user } = useAuth()
   const [dashboard, setDashboard] = useState<Dashboard | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -38,7 +38,7 @@ export default function DashboardPage() {
     <div className="page">
       <div>
         <p className="muted">{today}</p>
-        <h1 className="page-title">Hallo {DEMO_USER_NAME}</h1>
+        <h1 className="page-title">Hallo {user?.name}</h1>
       </div>
 
       {error && <p role="alert" className="error-message">{error}</p>}

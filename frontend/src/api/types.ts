@@ -1,5 +1,18 @@
 export type CaseStatus = 'open' | 'waiting' | 'done'
 
+export interface User {
+  id: number
+  email: string
+  name: string
+}
+
+/** Answer of POST /api/auth/login and /api/auth/register. */
+export interface TokenResponse {
+  access_token: string
+  token_type: 'bearer'
+  user: User
+}
+
 export interface Letter {
   id: number
   case_id: number

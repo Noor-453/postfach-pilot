@@ -7,7 +7,40 @@ import type {
   Letter,
   LetterAnalysis,
   LetterInput,
+  TokenResponse,
+  User,
 } from './types'
+
+// The login token (JWT) is kept in the browser's localStorage, so the user
+// stays logged in after a reload. Like a key card: every request shows it.
+const TOKEN_KEY = 'postfach-pilot-token'
+
+/** Fired when the backend no longer accepts the token (e.g. it expired). */
+export const LOGGED_OUT_EVENT = 'postfach-pilot-logged-out'
+
+export function getToken(): string | null {
+  try {
+    return localStorage.getItem(TOKEN_KEY)
+  } catch {
+    return null
+  }
+}
+
+export function saveToken(token: string): void {
+  try {
+    localStorage.setItem(TOKEN_KEY, token)
+  } catch {
+    // Private mode: the login then only lasts until the page is reloaded
+  }
+}
+
+export function clearToken(): void {
+  try {
+    localStorage.removeItem(TOKEN_KEY)
+  } catch {
+    // Nothing stored, nothing to remove
+  }
+}
 
 /** An error from the backend, with its HTTP status code (e.g. 503). */
 export class ApiError extends Error {
@@ -20,8 +53,8 @@ export class ApiError extends Error {
 }
 
 /** Send a request to the backend and return its JSON response. */
-async function request<T>(path: string, options?: RequestInit): Promise<T> {
-  const response = await fetch(`/api${path}`, options)
+async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const response = await sendWithToken(path, options)
 
   if (!response.ok) {
     throw new ApiError(response.status)
@@ -35,6 +68,26 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
   return response.json() as Promise<T>
 }
 
+/** Send a request and attach the token, if the user is logged in. */
+async function sendWithToken(path: string, options: RequestInit = {}): Promise<Response> {
+  const token = getToken()
+  const headers = new Headers(options.headers)
+  if (token) {
+    headers.set('Authorization', `Bearer ${token}`)
+  }
+
+  const response = await fetch(`/api${path}`, { ...options, headers })
+
+  // The token was sent but not accepted (expired or invalid): log out,
+  // so the app shows the login page instead of empty error messages.
+  if (response.status === 401 && token) {
+    clearToken()
+    window.dispatchEvent(new Event(LOGGED_OUT_EVENT))
+  }
+
+  return response
+}
+
 /** Build the options for a request with a JSON body. */
 function jsonOptions(method: 'POST' | 'PATCH', body: unknown): RequestInit {
   return {
@@ -43,6 +96,24 @@ function jsonOptions(method: 'POST' | 'PATCH', body: unknown): RequestInit {
     body: JSON.stringify(body),
   }
 }
+
+// --- Login (F1) ---
+
+export function register(email: string, name: string, password: string): Promise<TokenResponse> {
+  return request<TokenResponse>('/auth/register', jsonOptions('POST', { email, name, password }))
+}
+
+/** The backend expects a form (OAuth2 standard) with the email in "username". */
+export function login(email: string, password: string): Promise<TokenResponse> {
+  const body = new URLSearchParams({ username: email, password })
+  return request<TokenResponse>('/auth/login', { method: 'POST', body })
+}
+
+export function getMe(): Promise<User> {
+  return request<User>('/auth/me')
+}
+
+// --- Folders and letters ---
 
 export function getDashboard(): Promise<Dashboard> {
   return request<Dashboard>('/dashboard')
@@ -96,6 +167,24 @@ export async function deleteLetter(letterId: number): Promise<void> {
   await request(`/letters/${letterId}`, { method: 'DELETE' })
 }
 
-export function getLetterFileUrl(letterId: number): string {
-  return `/api/letters/${letterId}/file`
+/**
+ * Open a letter's file in a new tab.
+ * A normal link can't send the token, so the file is loaded with fetch first.
+ */
+export async function openLetterFile(letterId: number): Promise<void> {
+  // Open the tab right away: Safari blocks tabs opened after waiting
+  const tab = window.open('', '_blank')
+
+  const response = await sendWithToken(`/letters/${letterId}/file`)
+  if (!response.ok) {
+    tab?.close()
+    throw new ApiError(response.status)
+  }
+
+  const fileUrl = URL.createObjectURL(await response.blob())
+  if (tab) {
+    tab.location.href = fileUrl
+  } else {
+    window.location.href = fileUrl
+  }
 }
