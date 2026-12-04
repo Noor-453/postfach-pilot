@@ -38,6 +38,8 @@ export interface Case {
   next_deadline: string | null
   is_urgent: boolean
   has_missed_deadline: boolean
+  // What is still to pay in this folder (unfinished letters), e.g. "55.08"
+  open_amount: string | null
 }
 
 export interface CaseDetail extends Case {

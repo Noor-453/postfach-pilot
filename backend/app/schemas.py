@@ -91,6 +91,8 @@ class CaseRead(BaseModel):
     next_deadline: date | None
     is_urgent: bool
     has_missed_deadline: bool
+    # Sum of the amounts of the unfinished letters (shown on the start page cards)
+    open_amount: Decimal | None = None
 
 
 class CaseDetail(CaseRead):

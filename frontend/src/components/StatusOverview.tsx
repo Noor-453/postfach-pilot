@@ -4,31 +4,22 @@ interface Props {
   dashboard: Dashboard
 }
 
-/** The Postfach-Status card: every case counted once, urgent cases first. */
+/** The Postfach-Status as four coloured tiles: every case counted once, urgent cases first. */
 export default function StatusOverview({ dashboard }: Props) {
   const groups = [
-    { key: 'urgent', label: 'Dringend', count: dashboard.urgent },
-    { key: 'open', label: 'Offen', count: dashboard.open },
-    { key: 'waiting', label: 'Wartet', count: dashboard.waiting },
-    { key: 'done', label: 'Erledigt', count: dashboard.done },
+    { key: 'urgent', label: 'dringend', count: dashboard.urgent },
+    { key: 'open', label: 'offen', count: dashboard.open },
+    { key: 'waiting', label: 'wartet', count: dashboard.waiting },
+    { key: 'done', label: 'erledigt', count: dashboard.done },
   ]
 
   return (
-    <section className="card">
-      <h2 className="card-title">Postfach-Status</h2>
-      <p className="muted">{dashboard.total_cases} Vorgänge insgesamt</p>
-
-      <div className="status-bar" aria-hidden="true">
-        {groups.map(({ key, count }) => (
-          <span key={key} className={`status-${key}`} style={{ flexGrow: count }} />
-        ))}
-      </div>
-
-      <ul className="status-legend">
+    <section aria-label={`Postfach-Status: ${dashboard.total_cases} Vorgänge insgesamt`}>
+      <ul className="status-tiles">
         {groups.map(({ key, label, count }) => (
-          <li key={key}>
-            <span className={`status-dot status-${key}`} aria-hidden="true" />
-            {count} {label}
+          <li key={key} className={`status-tile status-${key}`}>
+            <b>{count}</b>
+            <span>{label}</span>
           </li>
         ))}
       </ul>

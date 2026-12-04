@@ -98,3 +98,11 @@ def test_open_cases_are_sorted_by_next_deadline(client: TestClient) -> None:
 
     titles = [case["title"] for case in dashboard["open_cases"]]
     assert titles == ["Sooner", "Later", "No deadline"]
+
+def test_dashboard_cases_show_the_open_amount(client) -> None:
+    case_id = client.post("/api/cases", json={"title": "Rundfunk", "category": "Test"}).json()["id"]
+    client.post("/api/letters", json={"case_id": case_id, "sender": "Beitragsservice", "amount": "55.08"})
+
+    open_cases = client.get("/api/dashboard").json()["open_cases"]
+
+    assert open_cases[0]["open_amount"] == "55.08"

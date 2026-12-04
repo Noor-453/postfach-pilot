@@ -1,6 +1,7 @@
 """Calculations that several endpoints share."""
 
 from datetime import date, timedelta
+from decimal import Decimal
 from typing import Any
 
 from app.models import Case, Letter
@@ -79,6 +80,15 @@ def has_missed_deadline(case: Case, today: date) -> bool:
     )
 
 
+def open_amount(case: Case) -> Decimal | None:
+    """What is still to pay in this folder: the amounts of all unfinished letters.
+
+    None if no unfinished letter has an amount (shown as "no amount", not 0 €).
+    """
+    amounts = [letter.amount for letter in active_letters(case) if letter.amount is not None]
+    return sum(amounts, Decimal("0")) if amounts else None
+
+
 def summarize_case(case: Case) -> dict[str, Any]:
     """Combine a case's stored and calculated values for the API response."""
     today = date.today()
@@ -93,6 +103,7 @@ def summarize_case(case: Case) -> dict[str, Any]:
         "next_deadline": find_next_deadline(case, today),
         "is_urgent": is_case_urgent(case, today),
         "has_missed_deadline": has_missed_deadline(case, today),
+        "open_amount": open_amount(case),
     }
 
 

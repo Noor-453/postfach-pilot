@@ -139,3 +139,24 @@ def test_missed_deadline_sorts_before_sooner_upcoming_deadline() -> None:
     upcoming = {"has_missed_deadline": False, "next_deadline": days_from_today(3)}
 
     assert sort_by_next_deadline([upcoming, missed]) == [missed, upcoming]
+
+# --- Amount still to pay (start page cards) ---------------------------------
+
+
+def test_open_amount_adds_up_unfinished_letters() -> None:
+    from decimal import Decimal
+
+    case = Case(title="Test", category="Test", status="open", letters=[
+        Letter(sender="A", amount=Decimal("55.08")),
+        Letter(sender="B", amount=Decimal("10.00"), status="waiting"),
+        Letter(sender="C", amount=Decimal("99.99"), status="done"),  # paid, doesn't count
+        Letter(sender="D"),
+    ])
+
+    assert summarize_case(case)["open_amount"] == Decimal("65.08")
+
+
+def test_open_amount_is_none_without_amounts() -> None:
+    case = make_case(days_from_today(5))
+
+    assert summarize_case(case)["open_amount"] is None

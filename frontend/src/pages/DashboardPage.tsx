@@ -3,7 +3,8 @@ import { Link } from 'react-router'
 import { FilePlus, MessageCircle } from 'lucide-react'
 import { getDashboard } from '../api/client'
 import type { Dashboard } from '../api/types'
-import CaseCard from '../components/CaseCard'
+import DeadlineRing from '../components/DeadlineRing'
+import FolderStack from '../components/FolderStack'
 import StatusOverview from '../components/StatusOverview'
 import { useAuth } from '../auth/context'
 
@@ -46,18 +47,13 @@ export default function DashboardPage() {
 
       {dashboard && (
         <>
+          <DeadlineRing cases={dashboard.open_cases} />
           <StatusOverview dashboard={dashboard} />
-
-          <section className="case-section">
-            <h2 className="section-title">Offene Vorgänge ({dashboard.open_cases.length})</h2>
-            {dashboard.open_cases.length === 0 ? (
-              <p className="muted">Keine offenen Vorgänge.</p>
-            ) : (
-              dashboard.open_cases.map((caseItem) => (
-                <CaseCard key={caseItem.id} caseItem={caseItem} />
-              ))
-            )}
-          </section>
+          {/* open_cases is already sorted: missed deadlines first, then the soonest */}
+          <FolderStack cases={dashboard.open_cases} />
+          <Link to="/cases" className="inline-link all-cases-link">
+            Alle Vorgänge ansehen →
+          </Link>
         </>
       )}
 

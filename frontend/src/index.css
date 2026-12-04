@@ -89,6 +89,7 @@ body {
   color: inherit;
   text-decoration: none;
 }
+
 .app-main {
   padding-block-start: 20px;
   padding-inline: 16px;
@@ -249,6 +250,279 @@ body {
   margin-inline-end: 8px;
   border: 2px solid var(--border);
   vertical-align: -1px;
+}
+
+/* Four coloured tiles: dringend, offen, wartet, erledigt */
+.status-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.status-tile {
+  display: flex;
+  flex-direction: column;
+  padding: 8px 10px;
+  border: var(--line);
+  box-shadow: var(--shadow-small);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.status-tile b {
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+/* ---------- Countdown ring (start page) ---------- */
+
+.deadline-ring-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px;
+  border: var(--line);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  color: inherit;
+  text-decoration: none;
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
+}
+
+a.deadline-ring-card:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--border);
+}
+
+/* The ring itself: pink fills up the closer the deadline gets */
+.deadline-ring {
+  display: flex;
+  flex-shrink: 0;
+  width: 92px;
+  height: 92px;
+  align-items: center;
+  justify-content: center;
+  border: var(--line);
+  border-radius: 50%;
+  background: conic-gradient(var(--urgent) 0 var(--ring-fill, 0%), var(--surface) var(--ring-fill, 0%) 100%);
+}
+
+.deadline-ring-free {
+  background: var(--done);
+}
+
+.deadline-ring-center {
+  display: flex;
+  width: 64px;
+  height: 64px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: var(--line);
+  border-radius: 50%;
+  background: var(--waiting);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.1;
+  text-transform: uppercase;
+}
+
+.deadline-ring-center b {
+  font-size: 26px;
+}
+
+.deadline-ring-today {
+  font-size: 12px;
+}
+
+.deadline-ring-text {
+  min-width: 0;
+}
+
+.deadline-ring-label {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.deadline-ring-title {
+  margin: 2px 0;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+
+/* ---------- Card stack "Jetzt dran" (start page) ---------- */
+
+.folder-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.folder-stack-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.folder-stack-count {
+  font-weight: 800;
+}
+
+.folder-stack-cards {
+  position: relative;
+  /* Room for the two cards peeking out behind */
+  padding: 0 16px 16px 0;
+}
+
+.folder-card,
+.folder-card-behind {
+  border: var(--line);
+  background: var(--surface);
+}
+
+.folder-card-behind {
+  position: absolute;
+  inset: 0 16px 16px 0;
+}
+
+.folder-card-behind.behind-1 {
+  transform: translate(8px, 8px);
+}
+
+.folder-card-behind.behind-2 {
+  transform: translate(16px, 16px);
+}
+
+.folder-card {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  min-height: 200px;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px;
+  box-shadow: var(--shadow);
+  cursor: grab;
+  touch-action: pan-y; /* vertical scrolling stays possible, sideways is our swipe */
+  user-select: none;
+  transition: transform 0.2s ease;
+}
+
+.folder-card:active {
+  cursor: grabbing;
+}
+
+.folder-card .badge {
+  align-self: flex-start;
+}
+
+.folder-card-amount {
+  margin: 6px 0 0;
+  font-size: 34px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.folder-card-title {
+  margin: 4px 0 0;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+
+.folder-card-open {
+  margin-top: auto;
+  align-self: flex-end;
+  font-weight: 800;
+}
+
+/* The status colour of a card: the stripe on top, the cards behind fully */
+.folder-card.tone-urgent {
+  border-top: 10px solid var(--urgent);
+}
+
+.folder-card.tone-waiting {
+  border-top: 10px solid var(--waiting);
+}
+
+.folder-card.tone-open {
+  border-top: 10px solid var(--open);
+}
+
+.folder-card-behind.tone-urgent {
+  background: var(--urgent);
+}
+
+.folder-card-behind.tone-waiting {
+  background: var(--waiting);
+}
+
+.folder-card-behind.tone-open {
+  background: var(--open);
+}
+
+.badge-waiting {
+  background: var(--waiting);
+}
+
+.badge-open {
+  background: var(--open);
+}
+
+.folder-stack-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.folder-stack-arrow {
+  width: 46px;
+  padding: 0;
+}
+
+.folder-stack-dots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.dot {
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface);
+}
+
+.dot-active {
+  background: var(--text);
+}
+
+.folder-stack-hint {
+  text-align: center;
+  font-size: 12px;
+}
+
+.folder-stack-empty {
+  text-align: center;
+}
+
+.all-cases-link {
+  align-self: center;
 }
 
 /* ---------- Folder cards (Vorgänge) ---------- */
@@ -989,6 +1263,12 @@ input:focus-visible {
 }
 
 /* ---------- Respect "reduce motion" ---------- */
+
+@media (max-width: 380px) {
+  .status-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
   * {
