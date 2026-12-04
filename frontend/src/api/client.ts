@@ -3,6 +3,8 @@ import type {
   CaseDetail,
   CaseInput,
   CaseStatus,
+  ChatReply,
+  ChatTurn,
   Dashboard,
   Letter,
   LetterAnalysis,
@@ -141,6 +143,11 @@ export async function deleteCase(caseId: number): Promise<void> {
 
 export function createLetter(data: LetterInput): Promise<Letter> {
   return request<Letter>('/letters', jsonOptions('POST', data))
+}
+
+/** Ask the assistant a question about the user's own letters (F9). */
+export function askChat(question: string, history: ChatTurn[]): Promise<ChatReply> {
+  return request<ChatReply>('/chat', jsonOptions('POST', { question, history }))
 }
 
 /** Let the language model read a letter. Nothing is saved (NF2). */

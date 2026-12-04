@@ -86,3 +86,14 @@ export interface LetterAnalysis {
   // Added by the backend: a saved letter that is probably the same one
   duplicate: { letter_id: number; case_id: number; case_title: string } | null
 }
+/** One earlier message, sent along so follow-up questions work. */
+export interface ChatTurn {
+  role: 'user' | 'assistant'
+  text: string
+}
+
+/** Answer of POST /api/chat: text plus the folders it is about. */
+export interface ChatReply {
+  answer: string
+  cases: Case[]
+}

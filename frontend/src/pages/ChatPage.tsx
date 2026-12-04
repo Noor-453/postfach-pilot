@@ -2,86 +2,98 @@ import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link } from 'react-router'
 import { MessageCircle, Send, Trash2 } from 'lucide-react'
-import { getDashboard } from '../api/client'
-import type { Case } from '../api/types'
+import { ApiError, askChat } from '../api/client'
+import type { Case, ChatTurn } from '../api/types'
+import { useAuth } from '../auth/context'
 import { getDeadlineBadge } from '../utils/cases'
 
-const STORAGE_KEY = 'postfach-pilot-chat'
-const SUGGESTED_QUESTIONS = ['Was ist noch offen?', 'Welche Fristen sind verpasst?']
+const SUGGESTED_QUESTIONS = [
+  'Was ist noch offen?',
+  'Was muss ich diese Woche bezahlen?',
+  'Welche Fristen sind verpasst?',
+]
+
+// Earlier messages sent along, so the assistant understands "Bis wann?"
+const HISTORY_SENT = 6
 
 interface ChatMessage {
   id: number
   role: 'user' | 'assistant'
   text: string
   cases?: Case[]
+  isError?: boolean
 }
 
-type Answer = Pick<ChatMessage, 'text' | 'cases'>
+/** Each user has her own chat in this browser (NF1). */
+function storageKey(userId: number): string {
+  return `postfach-pilot-chat-${userId}`
+}
 
 /** Load the saved chat. Blocked or damaged storage simply starts an empty chat. */
-function loadMessages(): ChatMessage[] {
+function loadMessages(userId: number): ChatMessage[] {
   try {
-    const saved = localStorage.getItem(STORAGE_KEY)
+    const saved = localStorage.getItem(storageKey(userId))
     return saved ? (JSON.parse(saved) as ChatMessage[]) : []
   } catch {
     return []
   }
 }
 
-/** Answer the supported questions from stored data. The AI replaces this in M2. */
-async function getAnswer(question: string): Promise<Answer> {
-  const normalized = question.toLowerCase()
-  const asksForMissed = normalized.includes('verpasst')
-
-  if (!asksForMissed && !normalized.includes('offen')) {
-    return {
-      text: 'Freie Fragen beantworte ich erst mit der KI-Anbindung. Probiere bis dahin eine der vorgeschlagenen Fragen aus.',
-    }
+/** Turn a backend error into a message the user understands. */
+function errorText(error: unknown): string {
+  if (error instanceof ApiError) {
+    if (error.status === 503) return 'Der Assistent ist gerade nicht erreichbar. Läuft Ollama?'
+    if (error.status === 504) return 'Der Assistent hat zu lange gebraucht. Bitte frag noch einmal.'
+    if (error.status === 502) return 'Die Antwort des Assistenten war unbrauchbar. Bitte frag noch einmal.'
   }
-
-  const { open_cases: openCases } = await getDashboard()
-
-  if (asksForMissed) {
-    const missedCases = openCases.filter((caseItem) => caseItem.has_missed_deadline)
-    return missedCases.length > 0
-      ? { text: `Bei ${missedCases.length} Vorgängen wurde eine Frist verpasst:`, cases: missedCases }
-      : { text: 'Du hast aktuell keine verpassten Fristen.' }
-  }
-
-  return openCases.length > 0
-    ? { text: `Du hast ${openCases.length} offene Vorgänge:`, cases: openCases }
-    : { text: 'Du hast aktuell keine offenen Vorgänge.' }
+  return 'Die Frage konnte gerade nicht beantwortet werden.'
 }
 
 export default function ChatPage() {
-  const [messages, setMessages] = useState<ChatMessage[]>(loadMessages)
+  const { user } = useAuth()
+  // RequireAuth only shows this page when logged in
+  const userId = user?.id ?? 0
+
+  const [messages, setMessages] = useState<ChatMessage[]>(() => loadMessages(userId))
   const [input, setInput] = useState('')
   const [isAnswering, setIsAnswering] = useState(false)
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(messages))
+      localStorage.setItem(storageKey(userId), JSON.stringify(messages))
     } catch {
       // The chat still works for this visit if the browser blocks storage
     }
-  }, [messages])
+  }, [messages, userId])
+
+  // Scroll to the newest message (and to "Antwort wird gesucht …") automatically
+  useEffect(() => {
+    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' })
+  }, [messages.length, isAnswering])
 
   function addMessage(message: Omit<ChatMessage, 'id'>) {
-    setMessages((current) => [...current, { ...message, id: current.length + 1 }])
+    setMessages((current) => [...current, { ...message, id: Date.now() + current.length }])
   }
 
   async function askQuestion(question: string) {
     const text = question.trim()
     if (!text || isAnswering) return
 
+    // Only real answers count as history, not error messages
+    const history: ChatTurn[] = messages
+      .filter((message) => !message.isError)
+      .slice(-HISTORY_SENT)
+      .map(({ role, text: messageText }) => ({ role, text: messageText }))
+
     addMessage({ role: 'user', text })
     setInput('')
     setIsAnswering(true)
 
     try {
-      addMessage({ role: 'assistant', ...(await getAnswer(text)) })
-    } catch {
-      addMessage({ role: 'assistant', text: 'Deine Daten konnten gerade nicht geladen werden.' })
+      const reply = await askChat(text, history)
+      addMessage({ role: 'assistant', text: reply.answer, cases: reply.cases })
+    } catch (error) {
+      addMessage({ role: 'assistant', text: errorText(error), isError: true })
     } finally {
       setIsAnswering(false)
     }
@@ -102,11 +114,11 @@ export default function ChatPage() {
     <div className="page chat-page">
       <div>
         <h1 className="page-title">Frag dein Postfach</h1>
-        <p className="muted">Antworten stützen sich nur auf deine gespeicherten Vorgänge.</p>
+        <p className="muted">Antworten stützen sich nur auf deine gespeicherten Briefe. Keine Rechtsberatung.</p>
       </div>
 
       <div className="chat-messages" aria-live="polite">
-                {messages.length === 0 && (
+        {messages.length === 0 && (
           <div className="chat-empty">
             <MessageCircle size={32} aria-hidden="true" />
             <p className="chat-empty-title">Wie kann ich dir heute helfen?</p>
@@ -115,7 +127,7 @@ export default function ChatPage() {
         {messages.map((message) => (
           <div key={message.id} className={`chat-message chat-${message.role}`}>
             <p>{message.text}</p>
-            {message.cases && (
+            {message.cases && message.cases.length > 0 && (
               <ul className="chat-sources">
                 {message.cases.map((caseItem) => (
                   <li key={caseItem.id}>
@@ -158,6 +170,7 @@ export default function ChatPage() {
             aria-label="Frage eingeben"
             placeholder="Frage stellen …"
             value={input}
+            maxLength={500}
             onChange={(event) => setInput(event.target.value)}
           />
           <button type="submit" className="button chat-send" aria-label="Frage senden" disabled={isAnswering}>

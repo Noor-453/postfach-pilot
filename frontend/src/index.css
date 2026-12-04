@@ -445,6 +445,8 @@ button:disabled {
 
 .chat-message p {
   margin: 0;
+  /* Keep the line breaks of the assistant's answer (lists) */
+  white-space: pre-line;
 }
 
 .chat-user {
