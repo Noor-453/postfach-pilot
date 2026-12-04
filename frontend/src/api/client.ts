@@ -115,6 +115,24 @@ export function getMe(): Promise<User> {
   return request<User>('/auth/me')
 }
 
+/** Change the name shown in the app. */
+export function updateMe(name: string): Promise<User> {
+  return request<User>('/auth/me', jsonOptions('PATCH', { name }))
+}
+
+/** Set a new password. A wrong current password gives 400 (not 401, so no logout). */
+export async function changePassword(currentPassword: string, newPassword: string): Promise<void> {
+  await request('/auth/password', jsonOptions('POST', {
+    current_password: currentPassword,
+    new_password: newPassword,
+  }))
+}
+
+/** Delete the account with all folders, letters and files. */
+export async function deleteAccount(password: string): Promise<void> {
+  await request('/auth/delete-account', jsonOptions('POST', { password }))
+}
+
 // --- Folders and letters ---
 
 export function getDashboard(): Promise<Dashboard> {

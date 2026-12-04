@@ -74,6 +74,11 @@ class ChatResponse(BaseModel):
     cases: list[CaseRead]
 
 
+def german_date(value: date | None) -> str | None:
+    """13.11.2026 instead of 2026-11-13: the model copies the format it sees."""
+    return value.strftime("%d.%m.%Y") if value else None
+
+
 def days_until(deadline: date | None, today: date) -> int | None:
     """Days left until a deadline (negative = missed). Small models count days badly."""
     return (deadline - today).days if deadline else None
@@ -89,17 +94,17 @@ def describe_cases(cases: list[Case], today: date) -> list[dict[str, Any]]:
             "titel": case.title,
             "kategorie": case.category,
             "status": STATUS_NAMES[summary["status"]],
-            "naechste_frist": summary["next_deadline"],
+            "naechste_frist": german_date(summary["next_deadline"]),
             "frist_in_tagen": days_until(summary["next_deadline"], today),
             "frist_verpasst": summary["has_missed_deadline"],
             "briefe": [
                 {
                     "absender": letter.sender,
                     "briefart": letter.letter_type,
-                    "datum": letter.letter_date,
+                    "datum": german_date(letter.letter_date),
                     "zeichen": letter.reference_number,
                     "betrag_euro": float(letter.amount) if letter.amount is not None else None,
-                    "frist": letter.deadline,
+                    "frist": german_date(letter.deadline),
                     "frist_in_tagen": days_until(letter.deadline, today),
                     "status": STATUS_NAMES[status_of(letter)],
                 }
@@ -111,7 +116,7 @@ def describe_cases(cases: list[Case], today: date) -> list[dict[str, Any]]:
 
 def build_user_prompt(request: ChatRequest, cases: list[Case]) -> str:
     today = date.today()
-    data = {"heute": today, "vorgaenge": describe_cases(cases, today)}
+    data = {"heute": german_date(today), "vorgaenge": describe_cases(cases, today)}
     history = "\n".join(
         f"{'Nutzerin' if turn.role == 'user' else 'Assistent'}: {turn.text}"
         for turn in request.history[-MAX_HISTORY:]

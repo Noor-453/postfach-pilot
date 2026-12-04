@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link } from 'react-router'
-import { MessageCircle, Send, Trash2 } from 'lucide-react'
+import { MessageCircle, Send, SendHorizontal, Trash2 } from 'lucide-react'
 import { ApiError, askChat } from '../api/client'
 import type { Case, ChatTurn } from '../api/types'
 import { useAuth } from '../auth/context'
@@ -47,6 +47,15 @@ function errorText(error: unknown): string {
     if (error.status === 502) return 'Die Antwort des Assistenten war unbrauchbar. Bitte frag noch einmal.'
   }
   return 'Die Frage konnte gerade nicht beantwortet werden.'
+}
+
+/** The assistant's small round avatar: a paper plane, like the app's name. */
+function PilotAvatar() {
+  return (
+    <span className="chat-avatar" aria-hidden="true">
+      <SendHorizontal size={16} />
+    </span>
+  )
 }
 
 export default function ChatPage() {
@@ -124,24 +133,45 @@ export default function ChatPage() {
             <p className="chat-empty-title">Wie kann ich dir heute helfen?</p>
           </div>
         )}
-        {messages.map((message) => (
-          <div key={message.id} className={`chat-message chat-${message.role}`}>
-            <p>{message.text}</p>
-            {message.cases && message.cases.length > 0 && (
-              <ul className="chat-sources">
-                {message.cases.map((caseItem) => (
-                  <li key={caseItem.id}>
-                    <Link to={`/cases/${caseItem.id}`} className="inline-link">
-                      {caseItem.title}
-                    </Link>
-                    <span className="muted"> · {getDeadlineBadge(caseItem)}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
+        {messages.map((message) =>
+          message.role === 'user' ? (
+            <div key={message.id} className="chat-row chat-row-user">
+              <div className="chat-message chat-user">
+                <p>{message.text}</p>
+              </div>
+            </div>
+          ) : (
+            <div key={message.id} className="chat-row chat-row-assistant">
+              <PilotAvatar />
+              <div className={message.isError ? 'chat-message chat-assistant chat-error' : 'chat-message chat-assistant'}>
+                <span className="chat-name">Pilot</span>
+                <p>{message.text}</p>
+                {message.cases && message.cases.length > 0 && (
+                  <ul className="chat-sources">
+                    {message.cases.map((caseItem) => (
+                      <li key={caseItem.id}>
+                        <Link to={`/cases/${caseItem.id}`} className="inline-link">
+                          {caseItem.title}
+                        </Link>
+                        <span className="muted"> · {getDeadlineBadge(caseItem)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </div>
+          ),
+        )}
+        {isAnswering && (
+          <div className="chat-row chat-row-assistant">
+            <PilotAvatar />
+            <div className="chat-message chat-assistant chat-typing" role="status" aria-label="Antwort wird gesucht">
+              <span />
+              <span />
+              <span />
+            </div>
           </div>
-        ))}
-        {isAnswering && <p className="muted">Antwort wird gesucht …</p>}
+        )}
       </div>
 
       {messages.length > 0 && (

@@ -147,3 +147,22 @@ class TokenRead(BaseModel):
     access_token: str
     token_type: str = "bearer"
     user: UserRead
+
+
+class UserUpdate(BaseModel):
+    """Change the name shown in the app."""
+
+    name: Name
+
+
+class PasswordChange(BaseModel):
+    """The current password proves it is really the user, then the new one is set."""
+
+    current_password: str = Field(max_length=128)
+    new_password: str = Field(min_length=8, max_length=128)
+
+
+class AccountDelete(BaseModel):
+    """Deleting the account needs the password once more."""
+
+    password: str = Field(max_length=128)

@@ -8,6 +8,7 @@ import CasesPage from './pages/CasesPage'
 import AddLetterPage from './pages/AddLetterPage'
 import ChatPage from './pages/ChatPage'
 import LoginPage from './pages/LoginPage'
+import ProfilePage from './pages/ProfilePage'
 
 // Temporary: replaced as each screen is built
 function Placeholder({ title }: { title: string }) {
@@ -30,6 +31,7 @@ export default function App() {
               <Route path="/cases" element={<CasesPage />} />
               <Route path="/cases/:id" element={<CaseDetailPage />} />
               <Route path="/chat" element={<ChatPage />} />
+              <Route path="/profile" element={<ProfilePage />} />
               <Route path="*" element={<Placeholder title="Seite nicht gefunden" />} />
             </Route>
           </Route>

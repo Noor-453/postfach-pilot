@@ -80,6 +80,8 @@ def test_days_until_deadline_are_calculated_for_the_model(client: TestClient, us
     ask(client, "Wie viel Zeit habe ich?")
 
     assert '"frist_in_tagen": 5' in fake.prompts[0]
+    # Dates in the German format, so the model writes them that way too
+    assert (date.today() + timedelta(days=5)).strftime("%d.%m.%Y") in fake.prompts[0]
 
 
 def test_answer_language_rule_comes_last(client: TestClient, use_llm) -> None:

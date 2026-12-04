@@ -6,9 +6,13 @@ export interface AuthState {
   user: User | null
   /** True while the app checks a stored token at startup. */
   loading: boolean
+  /** True after "Abmelden" was clicked (not after an expired login). */
+  loggedOutOnPurpose: boolean
   login: (email: string, password: string) => Promise<void>
   register: (email: string, name: string, password: string) => Promise<void>
   logout: () => void
+  /** Show changed profile data (e.g. a new name) everywhere at once. */
+  updateUser: (user: User) => void
 }
 
 // A context is shared state that every component below the provider can read,

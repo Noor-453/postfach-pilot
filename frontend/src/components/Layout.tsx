@@ -1,5 +1,5 @@
-import { NavLink, Outlet } from 'react-router'
-import { FilePlus, Folder, House, LogOut, Mail, MessageCircle } from 'lucide-react'
+import { Link, NavLink, Outlet } from 'react-router'
+import { FilePlus, Folder, House, LogOut, Mail, MessageCircle, UserRound } from 'lucide-react'
 import { useAuth } from '../auth/context'
 
 const NAV_ITEMS = [
@@ -16,10 +16,14 @@ export default function Layout() {
   return (
     <div className="app-shell">
       <header className="app-header">
-        <Mail size={18} aria-hidden="true" />
-        <span>Postfach Pilot</span>
+          <Link to="/" className="app-brand">
+          <Mail size={18} aria-hidden="true" />
+          <span>Postfach Pilot</span>
+        </Link>
         <div className="header-user">
-          <span className="muted">{user?.name}</span>
+          <Link to="/profile" className="header-profile" aria-label={`Profil von ${user?.name ?? ''}`}>
+            <UserRound size={16} aria-hidden="true" /> {user?.name}
+          </Link>
           <button type="button" className="text-action" onClick={logout}>
             <LogOut size={16} aria-hidden="true" /> Abmelden
           </button>

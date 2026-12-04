@@ -17,8 +17,9 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import User
-from app.schemas import TokenRead, UserCreate, UserRead
+from app.models import Case, Letter, User
+from app.schemas import AccountDelete, PasswordChange, TokenRead, UserCreate, UserRead, UserUpdate
+from app.storage import delete_file
 
 ALGORITHM = "HS256"
 
@@ -124,3 +125,52 @@ def login(
 def read_me(user: User = Depends(get_current_user)) -> User:
     """Return the logged-in user (the frontend uses this to show the name)."""
     return user
+
+
+# --- Profile -----------------------------------------------------------------
+# A wrong current password gives 400, not 401: 401 means "not logged in" and
+# would log the user out in the frontend.
+WRONG_PASSWORD = HTTPException(status_code=400, detail="The password is wrong")
+
+
+@router.patch("/me", response_model=UserRead)
+def update_me(
+    data: UserUpdate, db: Session = Depends(get_db), user: User = Depends(get_current_user)
+) -> User:
+    """Change the user's name."""
+    user.name = data.name
+    db.commit()
+    db.refresh(user)
+    return user
+
+
+@router.post("/password", status_code=204)
+def change_password(
+    data: PasswordChange, db: Session = Depends(get_db), user: User = Depends(get_current_user)
+) -> None:
+    """Set a new password after checking the current one (NF3: stored only as a hash)."""
+    if not verify_password(data.current_password, user.password_hash):
+        raise WRONG_PASSWORD
+    user.password_hash = hash_password(data.new_password)
+    db.commit()
+
+
+@router.post("/delete-account", status_code=204)
+def delete_account(
+    data: AccountDelete, db: Session = Depends(get_db), user: User = Depends(get_current_user)
+) -> None:
+    """Delete the account with all folders, letters and uploaded files (GDPR: right to erasure).
+
+    The database deletes folders and letters itself (ON DELETE CASCADE);
+    the files on disk are deleted here.
+    """
+    if not verify_password(data.password, user.password_hash):
+        raise WRONG_PASSWORD
+
+    file_names = db.scalars(
+        select(Letter.file_path).join(Letter.case).where(Case.user_id == user.id)
+    ).all()
+    db.delete(user)
+    db.commit()
+    for file_name in file_names:
+        delete_file(file_name)

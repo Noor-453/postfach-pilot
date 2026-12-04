@@ -7,6 +7,8 @@ import { AuthContext } from './context'
 /** Keeps track of who is logged in and offers login, register and logout. */
 export default function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
+  // True after clicking "Abmelden": the next login then starts at "/"
+  const [loggedOutOnPurpose, setLoggedOutOnPurpose] = useState(false)
   // Only "loading" if there is a stored token to check
   const [loading, setLoading] = useState(() => api.getToken() !== null)
 
@@ -42,6 +44,7 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
 
   const acceptToken = useCallback((answer: TokenResponse) => {
     api.saveToken(answer.access_token)
+    setLoggedOutOnPurpose(false)
     setUser(answer.user)
   }, [])
 
@@ -56,14 +59,20 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
     [acceptToken],
   )
 
+  // Logging out on purpose: the login page gets no page to come back to, so
+  // the next login (maybe another account) starts at "/". An expired token
+  // (event above) keeps the page, so the user can continue where she was.
   const logout = useCallback(() => {
     api.clearToken()
+    setLoggedOutOnPurpose(true)
     setUser(null)
   }, [])
 
+  const updateUser = useCallback((changed: User) => setUser(changed), [])
+
   const value = useMemo(
-    () => ({ user, loading, login, register, logout }),
-    [user, loading, login, register, logout],
+    () => ({ user, loading, loggedOutOnPurpose, login, register, logout, updateUser }),
+    [user, loading, loggedOutOnPurpose, login, register, logout, updateUser],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

@@ -1,13 +1,38 @@
+/* ============================================================
+   Postfach Pilot – Design "Laut und mutig" (Neo-Brutalismus)
+   Cream paper, black 2px borders, hard offset shadows and
+   one colour per status, used the same everywhere:
+   pink = dringend, blue = offen, yellow = wartet, green = erledigt
+   ============================================================ */
+
 :root {
-  color-scheme: dark;
-  --bg: #0e0e16;
-  --surface: #1a1a24;
-  --surface-raised: #262632;
-  --text: #f2f2f5;
-  --muted: #9a9aa8;
-  --border: #2e2e3a;
-  --accent: #6d8cff;
-  --urgent: #e5484d;
+  color-scheme: light;
+
+  /* Paper and ink */
+  --bg: #fff4d6;
+  --surface: #ffffff;
+  --surface-raised: #fff9e8;
+  --text: #111111;
+  --muted: #555555;
+  --border: #111111;
+
+  /* Status colours (always with black text on top) */
+  --urgent: #ff5c8a;
+  --open: #7cd4ff;
+  --waiting: #ffd23f;
+  --done: #9be564;
+
+  /* Accent = links, focus and the chat send button */
+  --accent: #7cd4ff;
+  --link: #0b5cad;
+  --danger-text: #c2185b;
+
+  /* Lines and hard shadows */
+  --line: 2px solid var(--border);
+  --shadow: 3px 3px 0 var(--border);
+  --shadow-small: 2px 2px 0 var(--border);
+  --radius: 4px;
+
   font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
   line-height: 1.5;
 }
@@ -16,11 +41,17 @@
   box-sizing: border-box;
 }
 
+html {
+  background: var(--bg);
+}
+
 body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
 }
+
+/* ---------- Frame: header, page, bottom navigation ---------- */
 
 .app-shell {
   width: 100%;
@@ -28,7 +59,7 @@ body {
   min-height: 100dvh;
   margin-inline: auto;
   /* Keeps content from disappearing behind the fixed navigation */
-  padding-block-end: 88px;
+  padding-block-end: 96px;
 }
 
 .app-header {
@@ -38,47 +69,78 @@ body {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 16px;
+  padding: 14px 16px;
   background: var(--bg);
-  border-block-end: 1px solid var(--border);
-  font-weight: 600;
+  border-block-end: var(--line);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
+.app-header > span {
+  white-space: nowrap;
+}
+
+/* Logo in the header: leads to the start page, looks like plain text */
+.app-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: inherit;
+  text-decoration: none;
+}
 .app-main {
-  padding-block-start: 16px;
+  padding-block-start: 20px;
   padding-inline: 16px;
 }
 
 .bottom-nav {
   position: fixed;
-  inset-inline: 0;
-  bottom: 0;
+  inset-inline: 12px;
+  bottom: calc(10px + env(safe-area-inset-bottom));
+  z-index: 10;
   display: flex;
+  max-width: 696px;
+  margin-inline: auto;
   justify-content: center;
-  gap: 8px;
-  padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
-  background: var(--surface);
-  border-block-start: 1px solid var(--border);
+  gap: 6px;
+  padding: 6px;
+  border: var(--line);
+  /* Dark, slightly see-through: the page shows through a little */
+  background: rgba(17, 17, 17, 0.78);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  box-shadow: var(--shadow);
 }
 
 .nav-item {
   display: flex;
   flex: 1;
-  max-width: 120px;
+  max-width: 130px;
+  min-height: 48px;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 2px;
-  padding: 6px;
-  border-radius: 10px;
-  color: var(--muted);
+  padding: 4px;
+  border: 2px solid transparent;
+  color: #f5f5f5;
   font-size: 12px;
+  font-weight: 600;
   text-decoration: none;
 }
 
-.nav-item.active {
-  background: var(--text);
-  color: var(--bg);
+.nav-item:hover {
+  background: rgba(255, 255, 255, 0.12);
 }
+
+.nav-item.active {
+  border-color: var(--border);
+  background: var(--waiting);
+  color: var(--text);
+}
+
+/* ---------- Text ---------- */
 
 .page {
   display: flex;
@@ -88,13 +150,21 @@ body {
 
 .page-title {
   margin: 0;
-  font-size: 28px;
-  line-height: 1.2;
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+  hyphens: auto;
 }
 
 .section-title {
   margin: 0;
-  font-size: 16px;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 .muted {
@@ -105,31 +175,44 @@ body {
 
 .error-message {
   margin: 0;
-  padding: 12px;
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--urgent) 20%, var(--surface));
+  padding: 12px 14px;
+  border: var(--line);
+  background: var(--urgent);
+  box-shadow: var(--shadow-small);
+  font-weight: 600;
 }
+
+/* ---------- Cards ---------- */
 
 .card {
   padding: 16px;
-  border: 1px solid var(--border);
-  border-radius: 16px;
+  border: var(--line);
+  border-radius: var(--radius);
   background: var(--surface);
+  box-shadow: var(--shadow);
 }
 
 .card-title {
   margin: 0;
   font-size: 16px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
 }
+
+/* ---------- Postfach-Status (dashboard) ---------- */
 
 .status-bar {
   display: flex;
-  gap: 3px;
-  height: 8px;
+  height: 16px;
   margin-block: 14px;
   overflow: hidden;
-  border-radius: 8px;
-  background: var(--surface-raised);
+  border: var(--line);
+  background: var(--surface);
+}
+
+.status-bar span + span {
+  border-inline-start: 2px solid var(--border);
 }
 
 .status-urgent {
@@ -137,56 +220,71 @@ body {
 }
 
 .status-open {
-  background: #e6e6ec;
+  background: var(--open);
 }
 
 .status-waiting {
-  background: #77778a;
+  background: var(--waiting);
 }
 
 .status-done {
-  background: #44444f;
+  background: var(--done);
 }
 
 .status-legend {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 6px;
+  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
   font-size: 14px;
+  font-weight: 600;
 }
 
 .status-dot {
   display: inline-block;
-  width: 8px;
-  height: 8px;
+  width: 12px;
+  height: 12px;
   margin-inline-end: 8px;
-  border-radius: 50%;
+  border: 2px solid var(--border);
+  vertical-align: -1px;
 }
+
+/* ---------- Folder cards (Vorgänge) ---------- */
 
 .case-section {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
 }
 
 .case-card {
   display: block;
   color: inherit;
   text-decoration: none;
+  transition: transform 0.1s ease;
+}
+
+.case-card:hover {
+  transform: translate(-1px, -1px);
+}
+
+.case-card:active {
+  transform: translate(2px, 2px);
 }
 
 .case-tab {
   display: inline-block;
-  padding: 3px 12px;
-  border-radius: 8px 8px 0 0;
+  margin-block-end: -2px;
+  padding: 2px 10px;
+  border: var(--line);
+  border-block-end: 0;
   background: var(--category-color);
-  color: #111118;
+  color: var(--text);
   font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  font-weight: 800;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
@@ -196,8 +294,14 @@ body {
   justify-content: space-between;
   gap: 12px;
   padding: 14px;
-  border-radius: 0 12px 12px 12px;
-  background: color-mix(in srgb, var(--category-color) 18%, var(--surface));
+  border: var(--line);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.case-card:hover .case-body {
+  background: var(--surface-raised);
+  box-shadow: 4px 4px 0 var(--border);
 }
 
 .case-text {
@@ -212,46 +316,86 @@ body {
   font-size: 13px;
 }
 
+/* Badges: small labels with a border, coloured by meaning */
 .badge {
   flex-shrink: 0;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: rgb(0 0 0 / 30%);
+  padding: 2px 8px;
+  border: 2px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
   font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
 }
 
 .badge-urgent {
-  border: 1px solid var(--urgent);
-  color: #ff9b9e;
-  font-weight: 600;
+  background: var(--urgent);
 }
+
+.badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block-start: 12px;
+}
+
+.case-tab-standalone {
+  margin-block-end: 10px;
+  border-block-end: var(--line);
+}
+
+/* ---------- Buttons and links ---------- */
 
 .action-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  gap: 12px;
 }
 
 .button {
   display: inline-flex;
+  min-height: 46px;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 12px;
-  border: 0;
-  border-radius: 12px;
-  background: var(--surface-raised);
+  padding: 10px 14px;
+  border: var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
   color: var(--text);
+  box-shadow: var(--shadow-small);
   font: inherit;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 700;
   text-decoration: none;
   cursor: pointer;
+  transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.08s ease;
 }
 
+/* Hover: a little brighter and lifted (wish from the styling list) */
+.button:hover:not(:disabled) {
+  filter: brightness(1.08);
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 var(--border);
+}
+
+/* Pressed: the button sinks into its shadow */
+.button:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 0 0 0 var(--border);
+}
+
+/* Main action: black with yellow text and a pink shadow */
 .button-primary {
   background: var(--text);
-  color: var(--bg);
+  color: var(--waiting);
+  box-shadow: 3px 3px 0 var(--urgent);
+}
+
+.button-primary:hover:not(:disabled) {
+  filter: none;
+  background: #2a2a2a;
+  box-shadow: 4px 4px 0 var(--urgent);
 }
 
 .text-action {
@@ -265,12 +409,18 @@ body {
   color: var(--text);
   font: inherit;
   font-size: 14px;
-  text-decoration: none;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
   cursor: pointer;
 }
 
+.text-action:hover:not(:disabled) {
+  text-decoration-thickness: 2px;
+}
+
 .danger {
-  color: #ff9b9e;
+  color: var(--danger-text);
 }
 
 .delete-case {
@@ -282,49 +432,10 @@ button:disabled {
   opacity: 0.5;
 }
 
-.case-tab-standalone {
-  margin-block-end: 8px;
-  border-radius: 8px;
-}
-
-.badge-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-block-start: 10px;
-}
-
-.badge-row .badge {
-  background: var(--surface-raised);
-}
-
-.letter-details {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  margin: 14px 0;
-}
-
-.letter-details dt {
-  color: var(--muted);
-  font-size: 12px;
-}
-
-.letter-details dd {
-  margin: 0;
-  font-size: 14px;
-}
-
-.letter-actions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding-block-start: 12px;
-  border-block-start: 1px solid var(--border);
-}
 .inline-link {
-  color: var(--accent);
+  color: var(--link);
+  font-weight: 600;
+  text-underline-offset: 3px;
 }
 
 .visually-hidden {
@@ -335,14 +446,77 @@ button:disabled {
   clip-path: inset(50%);
 }
 
+/* ---------- Letters (folder detail) ---------- */
+
+.letter-details {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 14px 0;
+}
+
+.letter-details dt {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.letter-details dd {
+  margin: 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.letter-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-block-start: 12px;
+  border-block-start: 2px dashed var(--border);
+}
+
+.letter-item {
+  display: grid;
+  gap: 10px;
+}
+
+/* A finished letter: grey and crossed out, but still readable */
+.letter-done .card {
+  border-color: #8a8a8a;
+  background: #f1f1ea;
+  box-shadow: 2px 2px 0 #8a8a8a;
+  color: #555555;
+}
+
+.letter-done .card-title {
+  text-decoration: line-through;
+}
+
+.status-switch {
+  display: flex;
+  gap: 8px;
+  justify-self: end;
+}
+
+.status-switch .button {
+  min-height: 40px;
+  padding-inline: 14px;
+}
+
+/* ---------- Add a letter ---------- */
+
 .upload-card {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
 }
 
 .upload-card .button {
   position: relative;
+  min-height: 64px;
 }
 
 .file-status {
@@ -364,32 +538,39 @@ button:disabled {
   min-width: 0;
   flex-direction: column;
   gap: 6px;
-  color: var(--muted);
-  font-size: 13px;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .field input,
 .field select {
   width: 100%;
-  padding: 11px 12px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--bg);
+  min-height: 46px;
+  padding: 10px 12px;
+  border: var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
   color: var(--text);
   font: inherit;
   font-size: 16px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 .field input:focus,
 .field select:focus {
-  border-color: var(--accent);
+  background: #fffdf5;
+  box-shadow: var(--shadow-small);
   outline: none;
 }
 
 /* iOS Safari gives date fields a fixed minimum width and centred text */
 .field input[type="date"] {
   min-width: 0;
-  min-height: 46px;
   -webkit-appearance: none;
   appearance: none;
 }
@@ -405,17 +586,57 @@ button:disabled {
   gap: 12px;
 }
 
-
-.chat-page {
-  min-height: calc(100dvh - 161px);/* Chat fills the screen: 100dvh minus header (57px), top padding (16px) and nav space (88px) */
+.field select {
+  appearance: none;
+  padding-inline-end: 36px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23111111' stroke-width='3' stroke-linecap='square' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-position: right 12px center;
+  background-repeat: no-repeat;
 }
 
+/* Hints after the letter analysis (yellow = please check) */
+.analysis-notice {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+  border: var(--line);
+  background: var(--waiting);
+  box-shadow: var(--shadow-small);
+  color: var(--text);
+}
+
+/* Probably the same letter again (pink = stop and decide) */
+.duplicate-notice {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  border: var(--line);
+  background: var(--urgent);
+  box-shadow: var(--shadow-small);
+  color: var(--text);
+}
+
+.analysis-notice p,
+.duplicate-notice p {
+  margin: 0;
+}
+
+.notice-icon {
+  vertical-align: -3px;
+}
+
+/* ---------- Chat ---------- */
+
+.chat-page {
+  /* Chat fills the screen: 100dvh minus header, top padding and nav space */
+  min-height: calc(100dvh - 170px);
+}
 
 .chat-messages {
   display: flex;
   flex: 1; /* Takes all free space, so the composer sits at the bottom */
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
 }
 
 /* Shown in the middle of the empty chat area */
@@ -433,14 +654,42 @@ button:disabled {
 .chat-empty-title {
   margin: 0;
   color: var(--text);
-  font-weight: 600;
+  font-weight: 800;
+  text-transform: uppercase;
 }
 
+/* One message per row: the user's on the right, the assistant's on the left with an avatar */
+.chat-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.chat-row-user {
+  justify-content: flex-end;
+}
+
+.chat-avatar {
+  display: flex;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  align-items: center;
+  justify-content: center;
+  border: var(--line);
+  border-radius: 50%;
+  background: var(--waiting);
+  box-shadow: var(--shadow-small);
+}
+
+/* Speech bubbles: round, with one pointed corner towards the speaker */
 .chat-message {
-  max-width: 85%;
-  padding: 12px 14px;
-  border-radius: 14px;
+  max-width: 80%;
+  padding: 10px 14px;
+  border: var(--line);
+  border-radius: 18px;
   font-size: 15px;
+  box-shadow: var(--shadow-small);
 }
 
 .chat-message p {
@@ -450,28 +699,78 @@ button:disabled {
 }
 
 .chat-user {
-  align-self: flex-end;
-  background: var(--surface-raised);
+  border-end-end-radius: 4px;
+  background: var(--open);
 }
 
 .chat-assistant {
-  align-self: flex-start;
-  border: 1px solid var(--border);
+  border-end-start-radius: 4px;
   background: var(--surface);
+}
+
+.chat-error {
+  background: var(--urgent);
+}
+
+.chat-name {
+  display: block;
+  margin-block-end: 2px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* "Pilot is typing": three dots that bounce one after another */
+.chat-typing {
+  display: flex;
+  gap: 5px;
+  padding: 14px 16px;
+}
+
+.chat-typing span {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text);
+  animation: chat-bounce 1s infinite ease-in-out;
+}
+
+.chat-typing span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.chat-typing span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes chat-bounce {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.4;
+  }
+
+  30% {
+    transform: translateY(-5px);
+    opacity: 1;
+  }
 }
 
 .chat-sources {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  margin: 10px 0 0;
-  padding: 0;
+  margin: 12px 0 0;
+  padding: 10px 0 0;
+  border-block-start: 2px dashed var(--border);
   list-style: none;
 }
 
 .chat-composer {
   position: sticky;
-  bottom: 88px;
+  bottom: 96px;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -485,7 +784,7 @@ button:disabled {
   position: absolute;
   inset-inline: 0;
   top: 100%;
-  height: 88px;
+  height: 96px;
   background: var(--bg);
 }
 
@@ -493,141 +792,91 @@ button:disabled {
   display: flex;
   gap: 8px;
   overflow-x: auto;        /* swipe sideways if they don't fit */
+  padding-block-end: 4px;  /* room for the chip shadows */
   scrollbar-width: none;   /* hide the scrollbar */
 }
 
 .chip {
+  flex-shrink: 0;
   padding: 7px 12px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
+  border: var(--line);
   background: var(--surface);
   color: var(--text);
+  box-shadow: var(--shadow-small);
   font: inherit;
   font-size: 13px;
-  cursor: pointer;
-  flex-shrink: 0;
+  font-weight: 600;
   white-space: nowrap;
+  cursor: pointer;
 }
 
 .chip:hover:not(:disabled) {
-  background: var(--surface-raised);
+  background: var(--waiting);
 }
 
 .chat-form {
   display: flex;
-  gap: 8px;
+  gap: 10px;
 }
 
 .chat-form input {
   min-width: 0;
   flex: 1;
-  padding: 11px 12px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
+  min-height: 48px;
+  padding: 10px 12px;
+  border: var(--line);
   background: var(--surface);
   color: var(--text);
+  box-shadow: var(--shadow-small);
   font: inherit;
   font-size: 16px;
 }
 
-/* Send button uses the accent blue instead of the white primary style */
+.chat-form input:focus {
+  outline: none;
+  background: #fffdf5;
+}
+
 .chat-send {
   flex-shrink: 0;
-  width: 48px;
-  background: var(--accent);
-  color: #fff;
+  width: 52px;
+  background: var(--open);
+  color: var(--text);
 }
 
-.chat-send:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--accent) 85%, white);
-}
-
-.field select {
-  appearance: none;
-  padding-inline-end: 36px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%239a9aa8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-  background-position: right 12px center;
-  background-repeat: no-repeat;
-}
+/* ---------- Focus (keyboard users) ---------- */
 
 a:focus-visible,
 button:focus-visible,
-label:has(input:focus-visible),
+label.button:has(input:focus-visible),
 select:focus-visible,
 input:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline: 3px solid var(--link);
+  outline-offset: 3px;
 }
 
-/* Postfach Pilot: hints after the letter analysis (yellow = please check) */
-.analysis-notice {
-  display: grid;
-  gap: 6px;
-  padding: 12px 14px;
-  border-radius: 12px;
-  border: 1px solid rgba(250, 204, 21, 0.55);
-  background: rgba(250, 204, 21, 0.12);
-  color: #fde68a;
-}
+/* ---------- Login (F1) ---------- */
 
-/* Probably the same letter again (red = stop and decide) */
-.duplicate-notice {
-  display: grid;
-  gap: 10px;
-  padding: 12px 14px;
-  border-radius: 12px;
-  border: 1px solid rgba(248, 113, 113, 0.6);
-  background: rgba(248, 113, 113, 0.12);
-  color: #fecaca;
-}
-
-.analysis-notice p,
-.duplicate-notice p {
-  margin: 0;
-}
-
-.notice-icon {
-  vertical-align: -3px;
-}
-
-/* Status per letter (replaces the .letter-item / .letter-done / .letter-done-button rules) */
-.letter-item {
-  display: grid;
-  gap: 8px;
-}
-
-.letter-done {
-  opacity: 0.55;
-}
-
-.status-switch {
-  display: flex;
-  gap: 6px;
-  justify-self: end;
-}
-
-.status-switch .button {
-  padding-inline: 14px;
-}
-/* --- Login (F1) --- */
 .auth-shell {
   display: flex;
   min-height: 100dvh;
-  max-width: 420px;
+  max-width: 440px;
   margin-inline: auto;
   padding: 24px 16px;
   flex-direction: column;
   justify-content: center;
-  gap: 20px;
+  gap: 22px;
 }
 
 .auth-brand {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  font-size: 18px;
-  font-weight: 600;
+  gap: 10px;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .auth-card {
@@ -645,7 +894,7 @@ input:focus-visible {
 }
 
 .auth-switch .text-action {
-  color: var(--accent);
+  color: var(--link);
 }
 
 .auth-loading {
@@ -658,5 +907,92 @@ input:focus-visible {
   margin-inline-start: auto;
   align-items: center;
   gap: 12px;
-  font-weight: 400;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.header-profile {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border: var(--line);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-small);
+  font-weight: 700;
+  text-decoration: none;
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
+}
+
+.header-profile:hover {
+  background: var(--waiting);
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 var(--border);
+}
+
+/* ---------- Profile ---------- */
+
+.profile-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.profile-avatar {
+  display: flex;
+  flex-shrink: 0;
+  width: 64px;
+  height: 64px;
+  align-items: center;
+  justify-content: center;
+  border: var(--line);
+  border-radius: 50%;
+  background: var(--waiting);
+  box-shadow: var(--shadow);
+  font-size: 28px;
+  font-weight: 800;
+}
+
+.profile-feedback {
+  margin: 0;
+  padding: 8px 12px;
+  border: var(--line);
+  font-weight: 600;
+}
+
+.profile-success {
+  background: var(--done);
+}
+
+.profile-error {
+  background: var(--urgent);
+}
+
+/* Deleting the account: clearly separated and pink */
+.danger-zone {
+  border-style: dashed;
+  background: #fff0f4;
+}
+
+.button-danger {
+  background: var(--urgent);
+}
+
+/* Text fields show focus with a blue shadow instead of a second frame */
+.field input:focus-visible,
+.field select:focus-visible,
+.chat-form input:focus-visible {
+  outline: none;
+  box-shadow: 3px 3px 0 var(--link);
+}
+
+/* ---------- Respect "reduce motion" ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
 }
