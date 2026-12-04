@@ -27,12 +27,12 @@ class OllamaLLM:
         self.timeout = timeout
 
     def extract_json(
-        self, system_prompt: str, user_prompt: str, image_b64: str | None, schema: dict
+        self, system_prompt: str, user_prompt: str, images: list[str] | None, schema: dict
     ) -> str:
-        """Send instructions (and optionally one image). The answer must follow the JSON schema."""
+        """Send instructions (and optionally images as Base64). The answer must follow the JSON schema."""
         user_message: dict = {"role": "user", "content": user_prompt}
-        if image_b64:
-            user_message["images"] = [image_b64]
+        if images:
+            user_message["images"] = images
 
         payload = {
             "model": self.model,

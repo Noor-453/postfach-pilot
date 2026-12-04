@@ -1,8 +1,8 @@
 """Reading a letter with the language model (F3, F4).
 
-Steps: PDF -> image (first page) plus its exact text, turn upright and shrink
-to 1200 px, ask the model with a fixed JSON schema, check the answer with
-Pydantic. Nothing is saved here: the user checks the result first (F5, NF2).
+Steps: PDF -> images of up to 3 pages plus their exact text, turn upright and
+shrink to 1200 px, ask the model with a fixed JSON schema, check the answer
+with Pydantic. Nothing is saved here: the user checks the result first (F5, NF2).
 """
 
 import base64
@@ -18,7 +18,8 @@ from app.llm import LLMError, get_llm
 
 MAX_SIDE = 1200        # Longest image side in pixels (24.8 s -> 13.8 s in the time test)
 PDF_DPI = 150          # Resolution when turning a PDF page into an image
-MAX_PDF_TEXT = 6000    # Characters of PDF text sent to the model (keeps the prompt short)
+MAX_PDF_PAGES = 3      # Pages of a PDF that are read (a letter rarely has more)
+MAX_PDF_TEXT = 9000    # Characters of PDF text sent to the model (keeps the prompt short)
 
 LetterType = Literal[
     "Bescheid", "Zahlungsaufforderung", "Mahnung", "Aufforderung",
@@ -46,13 +47,14 @@ class LetterExtraction(BaseModel):
     case_title: str
 
 
-# Prompt v4 (v3 + case_title = folder name of the institution or topic)
+# Prompt v5 (v4 + a letter can have several pages)
 SYSTEM_PROMPT = """Du liest Fotos von Briefen deutscher Behoerden und Unternehmen und gibst die Angaben als JSON zurueck.
 
 Regeln:
 - Uebernimm nur Werte, die im Brief gedruckt stehen. Fehlt ein Wert, gib null zurueck. Erfinde nichts und rechne nichts aus.
 - Schreibe Nummern, Daten und Betraege Ziffer fuer Ziffer genau ab. Lass keine Ziffer weg und fuege keine hinzu. Leerzeichen und Schraegstriche innerhalb einer Nummer bleiben erhalten.
 - Wird zusaetzlich der Text einer PDF-Datei mitgeschickt, ist er die genaue Abschrift des Briefs: Nimm Nummern, Daten und Betraege aus diesem Text.
+- Ein Brief kann mehrere Seiten haben (mehrere Bilder oder "--- Seite 2 ---" im Text). Alle Seiten gehoeren zum selben Brief: Absender, Datum und Zeichen stehen meist auf Seite 1, Betrag und Frist koennen auch auf einer spaeteren Seite stehen.
 - Daten in deutschen Briefen stehen im Format TT.MM.JJJJ (Tag.Monat.Jahr). Beispiel: 04.07.2023 ist der 4. Juli 2023 und wird als 2023-07-04 ausgegeben.
 - sender: die Stelle, die den Brief geschickt hat (Name aus dem Briefkopf, ohne Adresse), nicht die Empfaengerin.
 - letter_date: das Datum des Briefs (meist rechts oben oder ueber der Betreffzeile) im Format JJJJ-MM-TT.
@@ -82,14 +84,30 @@ class LetterFileError(Exception):
     """The uploaded file can't be turned into an image for the model."""
 
 
-def read_pdf_first_page(data: bytes) -> tuple[bytes, str]:
-    """Return the first page of a PDF as a PNG image, plus its text (empty for scans)."""
+def read_pdf_pages(data: bytes) -> tuple[list[bytes], str]:
+    """Return up to 3 PDF pages as PNG images, plus their text (empty for scans).
+
+    With a text layer, the text of all pages goes to the model, but only the
+    first page as an image: the text already holds every digit, and fewer
+    images keep the analysis fast. A scanned PDF has no text, so the model
+    gets every page as an image.
+    """
     try:
         with pymupdf.open(stream=data, filetype="pdf") as pdf:
             if pdf.page_count == 0:
                 raise LetterFileError("The PDF has no pages.")
-            page = pdf[0]
-            return page.get_pixmap(dpi=PDF_DPI).tobytes("png"), page.get_text().strip()
+            pages = [pdf[number] for number in range(min(pdf.page_count, MAX_PDF_PAGES))]
+
+            texts = [page.get_text().strip() for page in pages]
+            text = "\n\n".join(
+                f"--- Seite {number} ---\n{page_text}"
+                for number, page_text in enumerate(texts, start=1)
+                if page_text
+            )
+
+            pages_as_images = pages[:1] if text else pages
+            images = [page.get_pixmap(dpi=PDF_DPI).tobytes("png") for page in pages_as_images]
+            return images, text
     except LetterFileError:
         raise
     except Exception as exc:
@@ -122,16 +140,18 @@ def build_user_prompt(pdf_text: str) -> str:
 
 
 def analyze_letter(data: bytes, extension: str) -> LetterExtraction:
-    """Read a letter file (.jpg, .png or .pdf) and return the recognized details."""
+    """Read a letter file (.jpg, .png or .pdf with up to 3 pages) and return the details."""
     pdf_text = ""
     if extension == ".pdf":
-        data, pdf_text = read_pdf_first_page(data)
+        pages, pdf_text = read_pdf_pages(data)
+    else:
+        pages = [data]
 
-    image_b64 = prepare_image(data)
+    images = [prepare_image(page) for page in pages]
     raw = get_llm().extract_json(
         SYSTEM_PROMPT,
         build_user_prompt(pdf_text),
-        image_b64,
+        images,
         LetterExtraction.model_json_schema(),
     )
 

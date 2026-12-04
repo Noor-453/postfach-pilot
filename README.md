@@ -8,7 +8,7 @@ Projekt im Modul **Angewandte LLMs** (BHT Berlin, WiSe 2026/27), Nour el Houda T
 
 | Bereich | Umgesetzt |
 |---|---|
-| Briefe lesen (F3–F5) | Foto (JPEG/PNG) oder PDF hochladen → Modell liest Absender, Datum, Aktenzeichen, Betrag, Frist, Briefart und Kategorie → Formular wird vorausgefüllt, die Nutzerin prüft und speichert |
+| Briefe lesen (F3–F5) | Foto (JPEG/PNG) oder PDF (bis 3 Seiten) hochladen → Modell liest Absender, Datum, Aktenzeichen, Betrag, Frist, Briefart und Kategorie → Formular wird vorausgefüllt, die Nutzerin prüft und speichert |
 | Sortieren (F7) | Gleiche Nummer → derselbe Vorgang; sonst wählt das Modell unter den eigenen Vorgängen (oder schlägt keinen vor) |
 | Dubletten | Warnung, wenn ein fast gleicher Brief schon gespeichert ist (Nummer ≥ 85 % ähnlich + Datum, Briefart, Betrag, Frist) |
 | Status pro Brief | offen / wartet / erledigt; Status und Frist des Vorgangs ergeben sich aus seinen Briefen |
@@ -157,7 +157,7 @@ Abnahmekriterien: mindestens 22 von 25 Feldern richtig, keine erfundenen oder fa
 ## Bekannte Grenzen
 
 - Das Login-Token liegt im `localStorage` des Browsers. Für einen echten Betrieb wären ein httpOnly-Cookie und HTTPS sicherer.
-- Von PDFs wird nur die erste Seite gelesen.
+- Von PDFs werden die ersten 3 Seiten gelesen. Bei PDFs mit Textebene bekommt das Modell den Text aller 3 Seiten, aber nur Seite 1 als Bild; gescannte PDFs ohne Text schickt die App Seite für Seite als Bild (dauert länger).
 - Bei unscharfen Fotos kann das Modell Ziffern falsch lesen (z. B. Jahreszahl). Deshalb prüft die Nutzerin jedes Ergebnis vor dem Speichern.
 
 ## Hinweis

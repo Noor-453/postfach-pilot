@@ -49,11 +49,12 @@ class FakeLLM:
         self.calls: list[dict[str, Any]] = []
 
     def extract_json(
-        self, system_prompt: str, user_prompt: str, image_b64: str | None, schema: dict
+        self, system_prompt: str, user_prompt: str, images: list[str] | None, schema: dict
     ) -> str:
-        self.calls.append({"user_prompt": user_prompt, "has_image": image_b64 is not None})
-        # Reading the letter sends an image; sorting into a folder sends only text
-        answer = self.letter_answer if image_b64 is not None else self.match_answer
+        image_count = len(images) if images else 0
+        self.calls.append({"user_prompt": user_prompt, "has_image": image_count > 0, "images": image_count})
+        # Reading the letter sends images; sorting into a folder sends only text
+        answer = self.letter_answer if image_count > 0 else self.match_answer
         if isinstance(answer, Exception):
             raise answer
         return answer
@@ -79,11 +80,16 @@ def png_bytes() -> bytes:
     return buffer.getvalue()
 
 
-def pdf_bytes(text: str) -> bytes:
-    """A one-page PDF with a text layer, like a letter downloaded from a portal."""
+def pdf_bytes(*page_texts: str) -> bytes:
+    """A PDF with one page per text, like a letter downloaded from a portal.
+
+    An empty text gives a page without a text layer, like a scan.
+    """
     with pymupdf.open() as pdf:
-        page = pdf.new_page()
-        page.insert_text((72, 72), text)
+        for text in page_texts:
+            page = pdf.new_page()
+            if text:
+                page.insert_text((72, 72), text)
         return pdf.tobytes()
 
 
@@ -137,6 +143,51 @@ def test_pdf_text_is_sent_to_the_model_as_data(client: TestClient, use_llm) -> N
     assert "<brieftext>" in prompt
     assert "27/123/45678" in prompt
     assert fake.calls[0]["has_image"]  # the page is also sent as an image
+
+
+def test_text_of_all_pages_is_sent(client: TestClient, use_llm) -> None:
+    """The amount and the deadline can be on page 2 of a letter."""
+    fake = use_llm()
+
+    data = pdf_bytes("Finanzamt Neukoelln, Bescheid", "Zu zahlen: 312,40 EUR bis 15.12.2026")
+    response = analyze(client, data, name="brief.pdf")
+
+    assert response.status_code == 200
+    prompt = fake.calls[0]["user_prompt"]
+    assert "--- Seite 1 ---" in prompt
+    assert "--- Seite 2 ---" in prompt
+    assert "312,40 EUR" in prompt
+    # With a text layer, page 1 as an image is enough (keeps the analysis fast)
+    assert fake.calls[0]["images"] == 1
+
+
+def test_scanned_pdf_sends_every_page_as_image(client: TestClient, use_llm) -> None:
+    """A scan has no text, so the model needs to see every page."""
+    fake = use_llm()
+
+    response = analyze(client, pdf_bytes("", "", ""), name="scan.pdf")
+
+    assert response.status_code == 200
+    assert fake.calls[0]["images"] == 3
+    assert "<brieftext>" not in fake.calls[0]["user_prompt"]
+
+
+def test_only_the_first_three_pages_are_read(client: TestClient, use_llm) -> None:
+    fake = use_llm()
+
+    data = pdf_bytes("Seite eins", "Seite zwei", "Seite drei", "Seite vier mit AGB")
+    analyze(client, data, name="lang.pdf")
+
+    prompt = fake.calls[0]["user_prompt"]
+    assert "Seite drei" in prompt
+    assert "Seite vier mit AGB" not in prompt
+
+
+def test_broken_pdf_gives_400(client: TestClient, use_llm) -> None:
+    fake = use_llm()
+
+    assert analyze(client, b"%PDF-1.7 kaputt", name="brief.pdf").status_code == 400
+    assert fake.calls == []
 
 
 # --- Errors of the model --------------------------------------------------
