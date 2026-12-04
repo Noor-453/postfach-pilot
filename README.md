@@ -1,6 +1,6 @@
 # Postfach Pilot
 
-Web-Anwendung, die internationalen Studierenden hilft, deutsche Behördenbriefe zu verstehen und Fristen im Blick zu behalten. Ein Foto oder PDF eines Briefs wird von einem lokalen Sprachmodell ausgelesen. Die Anwendung schlägt dann den passenden Vorgang (Ordner) vor und warnt, wenn der Brief schon gespeichert ist.
+Web-Anwendung, die internationalen Studierenden hilft, deutsche Behördenbriefe zu verstehen und Fristen im Blick zu behalten. Ein Foto oder PDF eines Briefs wird von einem lokalen Sprachmodell ausgelesen. Die Anwendung schlägt dann den passenden Vorgang (Ordner) vor, warnt, wenn der Brief schon gespeichert ist, und beantwortet Fragen zu den eigenen Briefen im Chat.
 
 Projekt im Modul **Angewandte LLMs** (BHT Berlin, WiSe 2026/27), Nour el Houda Tlili.
 
@@ -13,6 +13,9 @@ Projekt im Modul **Angewandte LLMs** (BHT Berlin, WiSe 2026/27), Nour el Houda T
 | Dubletten | Warnung, wenn ein fast gleicher Brief schon gespeichert ist (Nummer ≥ 85 % ähnlich + Datum, Briefart, Betrag, Frist) |
 | Status pro Brief | offen / wartet / erledigt; Status und Frist des Vorgangs ergeben sich aus seinen Briefen |
 | Login (F1, NF1, NF3) | Registrieren und Anmelden; Passwörter nur als Argon2-Hash; JWT-Token; jede Nutzerin sieht nur ihre eigenen Vorgänge und Briefe |
+| Profil | Name ändern, Passwort ändern, Konto löschen (löscht alle Vorgänge, Briefe und Dateien) |
+| Chat (F9, einfache Version) | Freie Fragen zu den eigenen Briefen (z. B. „Was muss ich diese Woche bezahlen?“); das Modell bekommt die eigenen Vorgänge als Daten, antwortet in der Sprache der Frage, erfindet keine Daten (z. B. keine Kontonummern) und gibt keine Rechtsberatung. RAG mit Embeddings ist für Meilenstein 3 geplant |
+| Startseite | Countdown-Ring bis zur nächsten Frist, Status-Kacheln, Kartenstapel „Jetzt dran“ zum Wischen (überfällige Vorgänge zuerst, mit offenem Betrag) |
 | Datenschutz (NF2, NF4) | Modell läuft lokal (Ollama), Briefe verlassen das Gerät nicht; Analyse speichert nichts; Brieftext wird dem Modell als Daten markiert, Anweisungen im Brief werden nicht befolgt |
 | Fehlerbehandlung | Modell nicht erreichbar → 503, zu langsam → 504, ungültige Antwort → 502; jede Antwort wird gegen ein Schema geprüft |
 
@@ -33,9 +36,9 @@ Projekt im Modul **Angewandte LLMs** (BHT Berlin, WiSe 2026/27), Nour el Houda T
 postfach-pilot/
 ├── backend/
 │   ├── app/
-│   │   ├── routers/          API-Endpunkte für Vorgänge, Briefe und Dashboard
+│   │   ├── routers/          API-Endpunkte für Vorgänge, Briefe, Dashboard und Chat
 │   │   ├── main.py           Einstiegspunkt der API
-│   │   ├── auth.py           Registrieren, Anmelden, Token prüfen
+│   │   ├── auth.py           Registrieren, Anmelden, Token prüfen, Profil
 │   │   ├── database.py       Datenbankverbindung
 │   │   ├── models.py         Datenbanktabellen (users, cases, letters)
 │   │   ├── schemas.py        Eingaben und Antworten der API
@@ -53,8 +56,8 @@ postfach-pilot/
 │   └── src/
 │       ├── api/              API-Aufrufe (mit Token) und TypeScript-Typen
 │       ├── auth/             Anmeldezustand (React Context)
-│       ├── components/       Layout, Karten, Schutz der Seiten (RequireAuth)
-│       ├── pages/            Login, Dashboard, Vorgänge, Vorgang, Brief hinzufügen, Chat
+│       ├── components/       Layout, Karten, Countdown-Ring, Kartenstapel, Schutz der Seiten (RequireAuth)
+│       ├── pages/            Login, Dashboard, Vorgänge, Vorgang, Brief hinzufügen, Chat, Profil
 │       ├── utils/            Fristen, Kategoriefarben und Formatierung
 │       ├── App.tsx           Zuordnung der URLs zu den Seiten
 │       └── index.css         Styles der Anwendung
@@ -132,7 +135,7 @@ docker compose exec frontend npm run lint
 docker compose exec frontend npm run build
 ```
 
-Die pytest-Tests laufen gegen eine eigene Testdatenbank. Das Sprachmodell wird dabei durch ein Ersatz-Modell (`FakeLLM`) ersetzt. So prüfen die Tests ohne Ollama die Fehlerbehandlung (502/503/504), die Prüfung der Modellantworten, das Sortieren, die Dublettenwarnung und den Login (u. a. dass eine Nutzerin die Daten einer anderen nicht sieht).
+Die 140 pytest-Tests laufen gegen eine eigene Testdatenbank. Das Sprachmodell wird dabei durch ein Ersatz-Modell (`FakeLLM`) ersetzt. So prüfen die Tests ohne Ollama die Fehlerbehandlung (502/503/504), die Prüfung der Modellantworten, das Sortieren, die Dublettenwarnung, den Chat, das Profil und den Login (u. a. dass eine Nutzerin die Daten einer anderen nie sieht, auch nicht im Chat).
 
 ### Abnahmetest des Modells
 
@@ -145,7 +148,7 @@ pip install -r requirements.txt                       # einmalig
 python -m scripts.acceptance_test
 ```
 
-Abnahmekriterien: mindestens 22 von 25 Feldern richtig, keine erfundenen oder falschen Beträge und Fristen, Briefart bei mindestens 4 von 5 Briefen richtig, 5 von 5 gültige JSON-Antworten, Ziel 10 s pro Brief (Grenze 20 s). Letztes Ergebnis: 24/25 Felder, 5/5 Briefarten, 0 falsche Beträge oder Fristen, im Schnitt 11,0 s.
+Abnahmekriterien: mindestens 22 von 25 Feldern richtig, keine erfundenen oder falschen Beträge und Fristen, Briefart bei mindestens 4 von 5 Briefen richtig, 5 von 5 gültige JSON-Antworten, Ziel 10 s pro Brief (Grenze 20 s). Letztes Ergebnis (Prompt v5): 25/25 Felder, 5/5 Briefarten, 0 falsche Beträge oder Fristen.
 
 ## Datenbank ändern
 
@@ -159,6 +162,7 @@ Abnahmekriterien: mindestens 22 von 25 Feldern richtig, keine erfundenen oder fa
 - Das Login-Token liegt im `localStorage` des Browsers. Für einen echten Betrieb wären ein httpOnly-Cookie und HTTPS sicherer.
 - Von PDFs werden die ersten 3 Seiten gelesen. Bei PDFs mit Textebene bekommt das Modell den Text aller 3 Seiten, aber nur Seite 1 als Bild; gescannte PDFs ohne Text schickt die App Seite für Seite als Bild (dauert länger).
 - Bei unscharfen Fotos kann das Modell Ziffern falsch lesen (z. B. Jahreszahl). Deshalb prüft die Nutzerin jedes Ergebnis vor dem Speichern.
+- Der Chat kennt nur die gespeicherten Felder (Absender, Datum, Zeichen, Betrag, Frist, Status), nicht den vollständigen Brieftext. Die Oberfläche ist Deutsch; der Assistent antwortet in der Sprache der Frage.
 
 ## Hinweis
 
