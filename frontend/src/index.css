@@ -587,3 +587,23 @@ input:focus-visible {
 .notice-icon {
   vertical-align: -3px;
 }
+
+/* Status per letter (replaces the .letter-item / .letter-done / .letter-done-button rules) */
+.letter-item {
+  display: grid;
+  gap: 8px;
+}
+
+.letter-done {
+  opacity: 0.55;
+}
+
+.status-switch {
+  display: flex;
+  gap: 6px;
+  justify-self: end;
+}
+
+.status-switch .button {
+  padding-inline: 14px;
+}

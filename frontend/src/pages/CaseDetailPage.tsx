@@ -2,10 +2,24 @@ import { useEffect, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { ArrowLeft, Trash2 } from 'lucide-react'
-import { deleteCase, deleteLetter, getCaseDetail, updateCaseStatus } from '../api/client'
+import {
+  deleteCase,
+  deleteLetter,
+  getCaseDetail,
+  updateCaseStatus,
+  updateLetterStatus,
+} from '../api/client'
 import type { CaseDetail, CaseStatus, Letter } from '../api/types'
 import LetterCard from '../components/LetterCard'
 import { getCategoryColor, getDeadlineBadge, STATUS_LABELS } from '../utils/cases'
+
+// Each letter has its own status; the folder's status follows from its letters
+const LETTER_STATUSES: CaseStatus[] = ['open', 'waiting', 'done']
+const SUMMARY_LABELS: Record<CaseStatus, string> = {
+  open: 'offen',
+  waiting: 'wartet',
+  done: 'erledigt',
+}
 
 export default function CaseDetailPage() {
   const { id } = useParams()
@@ -53,6 +67,15 @@ export default function CaseDetailPage() {
     }, 'Der Status konnte nicht geändert werden.')
   }
 
+  function changeLetterStatus(letter: Letter, status: CaseStatus) {
+    if (letter.status === status) return
+
+    void runAction(async () => {
+      await updateLetterStatus(letter.id, status)
+      setCaseDetail(await getCaseDetail(caseId))
+    }, 'Der Status des Briefs konnte nicht geändert werden.')
+  }
+
   function removeLetter(letter: Letter) {
     if (!window.confirm('Diesen Brief und seine Datei endgültig löschen?')) return
 
@@ -92,6 +115,17 @@ export default function CaseDetailPage() {
 
   const colorStyle = { '--category-color': getCategoryColor(caseDetail.category) } as CSSProperties
   const isDone = caseDetail.status === 'done'
+  // How many letters have which status, e.g. "1 offen · 1 wartet"
+  const statusSummary = LETTER_STATUSES.map((status) => ({
+    status,
+    count: caseDetail.letters.filter((letter) => letter.status === status).length,
+  }))
+    .filter((entry) => entry.count > 0)
+    .map((entry) => `${entry.count} ${SUMMARY_LABELS[entry.status]}`)
+    .join(' · ')
+  // A folder closed as a whole (before letters had their own status) can still be reopened
+  const closedAsWhole =
+    isDone && caseDetail.letters.some((letter) => letter.status !== 'done')
 
   return (
     <div className="page">
@@ -108,6 +142,7 @@ export default function CaseDetailPage() {
             </span>
           )}
         </div>
+        {statusSummary && <p className="muted">{statusSummary}</p>}
       </header>
 
       {error && <p role="alert" className="error-message">{error}</p>}
@@ -118,32 +153,37 @@ export default function CaseDetailPage() {
           <p className="muted">Dieser Vorgang enthält noch keine Briefe.</p>
         ) : (
           caseDetail.letters.map((letter) => (
-            <LetterCard key={letter.id} letter={letter} disabled={isBusy} onDelete={removeLetter} />
+            <div
+              key={letter.id}
+              className={letter.status === 'done' ? 'letter-item letter-done' : 'letter-item'}
+            >
+              <LetterCard letter={letter} disabled={isBusy} onDelete={removeLetter} />
+              <div className="status-switch" role="group" aria-label="Status dieses Briefs">
+                {LETTER_STATUSES.map((status) => (
+                  <button
+                    key={status}
+                    type="button"
+                    className={letter.status === status ? 'button button-primary' : 'button'}
+                    aria-pressed={letter.status === status}
+                    disabled={isBusy}
+                    onClick={() => changeLetterStatus(letter, status)}
+                  >
+                    {STATUS_LABELS[status]}
+                  </button>
+                ))}
+              </div>
+            </div>
           ))
         )}
       </section>
 
-      <div className="action-row">
-        {isDone ? (
+      {closedAsWhole && (
+        <div className="action-row">
           <button type="button" className="button button-primary" disabled={isBusy} onClick={() => changeStatus('open')}>
-            Wieder öffnen
+            Vorgang wieder öffnen
           </button>
-        ) : (
-          <>
-            <button type="button" className="button button-primary" disabled={isBusy} onClick={() => changeStatus('done')}>
-              Als erledigt markieren
-            </button>
-            <button
-              type="button"
-              className="button"
-              disabled={isBusy}
-              onClick={() => changeStatus(caseDetail.status === 'waiting' ? 'open' : 'waiting')}
-            >
-              {caseDetail.status === 'waiting' ? 'Wieder offen' : 'Auf Antwort warten'}
-            </button>
-          </>
-        )}
-      </div>
+        </div>
+      )}
 
       <button type="button" className="text-action danger delete-case" disabled={isBusy} onClick={removeCase}>
         <Trash2 size={16} aria-hidden="true" /> Vorgang löschen

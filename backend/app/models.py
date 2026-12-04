@@ -10,7 +10,7 @@ from app.database import Base
 
 
 class Case(Base):
-    """A Vorgang: a group of related letters."""
+    """A Vorgang: a folder for one institution or one matter."""
 
     __tablename__ = "cases"
     __table_args__ = (
@@ -26,8 +26,13 @@ class Case(Base):
     )
 
     # Deleting a case also deletes its letters.
+    # Always the same order: oldest letter first (letters without a date at the end),
+    # so the list doesn't jump around after a change.
     letters: Mapped[list["Letter"]] = relationship(
-        back_populates="case", cascade="all, delete-orphan", passive_deletes=True
+        back_populates="case",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        order_by=lambda: (Letter.letter_date.asc().nulls_last(), Letter.id),
     )
 
 
@@ -35,6 +40,11 @@ class Letter(Base):
     """A Brief: one letter from an authority."""
 
     __tablename__ = "letters"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('open', 'waiting', 'done')", name="letter_status_valid"
+        ),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     case_id: Mapped[int] = mapped_column(
@@ -48,6 +58,9 @@ class Letter(Base):
     amount: Mapped[Decimal | None] = mapped_column(Numeric(10, 2))
     deadline: Mapped[date | None] = mapped_column(Date, index=True)
     file_path: Mapped[str | None] = mapped_column(String(500))
+    # Each letter has its own status (one folder, several deadlines):
+    # open = something to do, waiting = waiting for an answer, done = finished.
+    status: Mapped[str] = mapped_column(String(20), server_default="open")
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )

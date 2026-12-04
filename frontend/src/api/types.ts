@@ -10,6 +10,8 @@ export interface Letter {
   amount: string | null
   deadline: string | null
   has_file: boolean
+  // Each letter has its own status (one folder, several deadlines)
+  status: CaseStatus
   created_at: string
 }
 

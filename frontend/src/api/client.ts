@@ -87,6 +87,11 @@ export async function uploadLetterFile(letterId: number, file: File): Promise<vo
   await request(`/letters/${letterId}/file`, { method: 'POST', body })
 }
 
+/** Set one letter to open, waiting or done. */
+export async function updateLetterStatus(letterId: number, status: CaseStatus): Promise<void> {
+  await request(`/letters/${letterId}`, jsonOptions('PATCH', { status }))
+}
+
 export async function deleteLetter(letterId: number): Promise<void> {
   await request(`/letters/${letterId}`, { method: 'DELETE' })
 }

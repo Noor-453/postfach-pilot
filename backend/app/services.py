@@ -3,22 +3,52 @@
 from datetime import date, timedelta
 from typing import Any
 
-from app.models import Case
+from app.models import Case, Letter
 
 # A deadline is urgent ("Dringend") if it's this close or has already passed.
 URGENT_WITHIN_DAYS = 7
 
 
+def status_of(letter: Letter) -> str:
+    """A letter's status. A letter that isn't saved yet has none, so it counts as open."""
+    return letter.status or "open"
+
+
+def active_letters(case: Case) -> list[Letter]:
+    """Letters that are not finished yet (open or waiting); only their deadlines count."""
+    return [letter for letter in case.letters if status_of(letter) != "done"]
+
+
+def effective_status(case: Case) -> str:
+    """The folder's status follows from its letters.
+
+    Any open letter -> open; otherwise any waiting letter -> waiting;
+    otherwise (all letters done) -> done. A folder without letters, or one
+    that was closed as a whole before letters had their own status, keeps
+    its stored status.
+    """
+    if case.status == "done" or not case.letters:
+        return case.status
+
+    statuses = {status_of(letter) for letter in case.letters}
+    if "open" in statuses:
+        return "open"
+    if "waiting" in statuses:
+        return "waiting"
+    return "done"
+
+
 def find_next_deadline(case: Case, today: date) -> date | None:
     """Return the deadline that matters most for an unfinished case.
 
-    This is the earliest upcoming deadline. If all deadlines have passed,
-    it's the most recent one, which then counts as overdue.
+    Only letters that are not done count. This is the earliest upcoming
+    deadline. If all deadlines have passed, it's the most recent one,
+    which then counts as overdue.
     """
-    if case.status == "done":
+    if effective_status(case) == "done":
         return None
 
-    deadlines = [letter.deadline for letter in case.letters if letter.deadline]
+    deadlines = [letter.deadline for letter in active_letters(case) if letter.deadline]
     if not deadlines:
         return None
 
@@ -27,25 +57,27 @@ def find_next_deadline(case: Case, today: date) -> date | None:
 
 
 def is_case_urgent(case: Case, today: date) -> bool:
-    """Check whether an unfinished case has a missed or approaching deadline."""
-    if case.status == "done":
+    """Check whether an unfinished letter has a missed or close deadline."""
+    if effective_status(case) == "done":
         return False
 
     urgent_limit = today + timedelta(days=URGENT_WITHIN_DAYS)
     return any(
         letter.deadline is not None and letter.deadline <= urgent_limit
-        for letter in case.letters
+        for letter in active_letters(case)
     )
 
+
 def has_missed_deadline(case: Case, today: date) -> bool:
-    """Check whether an unfinished case has a deadline that has passed."""
-    if case.status == "done":
+    """Check whether an unfinished letter has a deadline that has passed."""
+    if effective_status(case) == "done":
         return False
 
     return any(
         letter.deadline is not None and letter.deadline < today
-        for letter in case.letters
+        for letter in active_letters(case)
     )
+
 
 def summarize_case(case: Case) -> dict[str, Any]:
     """Combine a case's stored and calculated values for the API response."""
@@ -55,14 +87,13 @@ def summarize_case(case: Case) -> dict[str, Any]:
         "id": case.id,
         "title": case.title,
         "category": case.category,
-        "status": case.status,
+        "status": effective_status(case),
         "created_at": case.created_at,
         "letter_count": len(case.letters),
         "next_deadline": find_next_deadline(case, today),
         "is_urgent": is_case_urgent(case, today),
         "has_missed_deadline": has_missed_deadline(case, today),
     }
-
 
 
 def sort_by_next_deadline(summaries: list[dict[str, Any]]) -> list[dict[str, Any]]:

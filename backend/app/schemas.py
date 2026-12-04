@@ -56,6 +56,8 @@ class LetterUpdate(InputSchema):
     reference_number: str | None = Field(default=None, max_length=100)
     amount: Decimal | None = Field(default=None, ge=0, max_digits=10, decimal_places=2)
     deadline: date | None = None
+    # Each letter has its own status: open, waiting or done
+    status: CaseStatus = Field(default=None)
 
 
 class LetterRead(BaseModel):
@@ -73,6 +75,7 @@ class LetterRead(BaseModel):
     amount: Decimal | None
     deadline: date | None
     has_file: bool
+    status: CaseStatus
     created_at: datetime
 
 
@@ -94,7 +97,6 @@ class CaseDetail(CaseRead):
     """A case with all its letters."""
 
     letters: list[LetterRead]
-
 
 
 class DashboardRead(BaseModel):
