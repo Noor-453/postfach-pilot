@@ -95,18 +95,23 @@ def similar_reference(saved: str | None, new: str | None) -> bool:
     return a == b or SequenceMatcher(None, a, b).ratio() >= 0.85
 
 
-def find_duplicate(db: Session, result: LetterExtraction) -> Letter | None:
+def find_duplicate(db: Session, result: LetterExtraction, user_id: int) -> Letter | None:
     """Return a saved letter that is probably the same letter, if any.
 
     Same number and date alone is not enough: an institution can send two
     different letters on the same day. So type, amount and deadline must match
     too, and the number must be the same or almost the same.
-    This is only a warning; the user can still save.
+    This is only a warning; the user can still save. Only the user's own
+    letters are compared (NF1).
     """
     if result.letter_date is None:
         return None
 
-    same_day = db.scalars(select(Letter).where(Letter.letter_date == result.letter_date)).all()
+    same_day = db.scalars(
+        select(Letter)
+        .join(Letter.case)
+        .where(Case.user_id == user_id, Letter.letter_date == result.letter_date)
+    ).all()
     for letter in same_day:
         if (
             similar_reference(letter.reference_number, result.reference_number)
@@ -118,15 +123,18 @@ def find_duplicate(db: Session, result: LetterExtraction) -> Letter | None:
     return None
 
 
-def match_by_reference(db: Session, reference_numbers: list[str | None]) -> tuple[Case, str] | None:
-    """Step 1: the case of the newest letter with one of these numbers."""
+def match_by_reference(
+    db: Session, reference_numbers: list[str | None], user_id: int
+) -> tuple[Case, str] | None:
+    """Step 1: the user's case of the newest letter with one of these numbers."""
     wanted = {normalize_reference(number) for number in reference_numbers} - {""}
     if not wanted:
         return None
 
     letters = db.scalars(
         select(Letter)
-        .where(Letter.reference_number.is_not(None))
+        .join(Letter.case)
+        .where(Case.user_id == user_id, Letter.reference_number.is_not(None))
         .order_by(Letter.created_at.desc())
     ).all()
 
@@ -138,9 +146,16 @@ def match_by_reference(db: Session, reference_numbers: list[str | None]) -> tupl
     return None
 
 
-def match_by_model(db: Session, result: LetterExtraction) -> tuple[Case, str] | None:
-    """Step 2: let the model compare the letter with the existing folders."""
-    open_cases = db.scalars(select(Case).order_by(Case.id.desc()).limit(MAX_CANDIDATES)).all()
+def match_by_model(
+    db: Session, result: LetterExtraction, user_id: int
+) -> tuple[Case, str] | None:
+    """Step 2: let the model compare the letter with the user's folders."""
+    open_cases = db.scalars(
+        select(Case)
+        .where(Case.user_id == user_id)
+        .order_by(Case.id.desc())
+        .limit(MAX_CANDIDATES)
+    ).all()
     if not open_cases:
         return None
 
@@ -178,11 +193,16 @@ def match_by_model(db: Session, result: LetterExtraction) -> tuple[Case, str] | 
     return chosen, choice.reason
 
 
-def add_case_info(db: Session, result: LetterExtraction) -> LetterAnalysisResponse:
-    """Add the suggested case (F7) and a duplicate warning to the model's answer."""
+def add_case_info(
+    db: Session, result: LetterExtraction, user_id: int
+) -> LetterAnalysisResponse:
+    """Add the suggested case (F7) and a duplicate warning to the model's answer.
+
+    Both only look at the logged-in user's own cases and letters (NF1).
+    """
     response = LetterAnalysisResponse(**result.model_dump())
 
-    duplicate = find_duplicate(db, result)
+    duplicate = find_duplicate(db, result, user_id)
     if duplicate is not None:
         case = db.get(Case, duplicate.case_id)
         response.duplicate = DuplicateInfo(
@@ -191,7 +211,9 @@ def add_case_info(db: Session, result: LetterExtraction) -> LetterAnalysisRespon
             case_title=case.title if case else "",
         )
 
-    by_reference = match_by_reference(db, [result.reference_number, *result.other_references])
+    by_reference = match_by_reference(
+        db, [result.reference_number, *result.other_references], user_id
+    )
     if by_reference is not None:
         case, reference = by_reference
         response.suggested_case = CaseSuggestion(
@@ -199,7 +221,7 @@ def add_case_info(db: Session, result: LetterExtraction) -> LetterAnalysisRespon
         )
         return response
 
-    by_model = match_by_model(db, result)
+    by_model = match_by_model(db, result, user_id)
     if by_model is not None:
         case, reason = by_model
         response.suggested_case = CaseSuggestion(case_id=case.id, case_title=case.title, reason=reason)

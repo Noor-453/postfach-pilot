@@ -1,7 +1,9 @@
 """Fill the database with demo data.
 
 Run with: docker compose exec backend python -m app.seed
-WARNING: deletes ALL cases, letters and uploaded files first.
+WARNING: deletes ALL users, cases, letters and uploaded files first.
+
+Demo login: demo@postfach-pilot.de / pilot2026
 """
 
 import os
@@ -11,8 +13,13 @@ from pathlib import Path
 
 from sqlalchemy import text
 
+from app.auth import hash_password
 from app.database import SessionLocal
-from app.models import Case, Letter
+from app.models import Case, Letter, User
+
+DEMO_EMAIL = "demo@postfach-pilot.de"
+DEMO_PASSWORD = "pilot2026"
+DEMO_NAME = "Amira"
 
 
 def days(offset: int) -> date:
@@ -80,6 +87,7 @@ def build_demo_cases() -> list[Case]:
                     letter_type="Eingangsbestätigung",
                     letter_date=days(-25),
                     reference_number="LEA-2026-0815",
+                    status="done",
                 ),
                 Letter(
                     sender="Landesamt für Einwanderung Berlin",
@@ -87,6 +95,7 @@ def build_demo_cases() -> list[Case]:
                     letter_date=days(-4),
                     reference_number="LEA-2026-0815",
                     deadline=days(14),
+                    status="waiting",
                 ),
             ],
         ),
@@ -102,6 +111,7 @@ def build_demo_cases() -> list[Case]:
                     letter_date=days(-50),
                     amount=Decimal("4.95"),
                     deadline=days(-40),
+                    status="done",
                 ),
             ],
         ),
@@ -120,13 +130,15 @@ def delete_uploaded_files() -> None:
 
 def main() -> None:
     with SessionLocal() as db:
-        # Empty both tables and restart the IDs at 1
-        db.execute(text("TRUNCATE letters, cases RESTART IDENTITY CASCADE"))
+        # Empty all tables and restart the IDs at 1
+        db.execute(text("TRUNCATE letters, cases, users RESTART IDENTITY CASCADE"))
+        user = User(email=DEMO_EMAIL, name=DEMO_NAME, password_hash=hash_password(DEMO_PASSWORD))
         cases = build_demo_cases()
-        db.add_all(cases)
+        user.cases = cases
+        db.add(user)
         db.commit()
     delete_uploaded_files()
-    print(f"Demo-Daten angelegt: {len(cases)} Vorgänge.")
+    print(f"Demo-Daten angelegt: {len(cases)} Vorgänge für {DEMO_EMAIL} (Passwort: {DEMO_PASSWORD}).")
 
 
 if __name__ == "__main__":

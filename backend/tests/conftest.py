@@ -33,6 +33,26 @@ def create_test_database() -> None:
     engine.dispose()
 
 
+TEST_PASSWORD = "test-passwort"
+
+
+def log_in(client: TestClient, email: str, name: str = "Test") -> dict:
+    """Register a user and send her token with every following request of this client."""
+    response = client.post(
+        "/api/auth/register",
+        json={"email": email, "name": name, "password": TEST_PASSWORD},
+    )
+    assert response.status_code == 201
+    client.headers["Authorization"] = f"Bearer {response.json()['access_token']}"
+    return response.json()["user"]
+
+
+@pytest.fixture(autouse=True)
+def jwt_secret(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Tests sign their tokens with a fixed key (long enough for HS256)."""
+    monkeypatch.setenv("JWT_SECRET", "test-secret-only-for-pytest-0123456789abcdef")
+
+
 @pytest.fixture(scope="session")
 def test_engine() -> Iterator[Engine]:
     """Connect to the test database once for the whole test run."""
@@ -49,8 +69,6 @@ def client(
     """Give each test a client, empty tables and an empty upload folder."""
     monkeypatch.setenv("UPLOAD_DIR", str(tmp_path))
     Base.metadata.create_all(test_engine)
-    """Give each test a client and empty tables."""
-    Base.metadata.create_all(test_engine)
     TestSession = sessionmaker(bind=test_engine)
 
     def get_test_db() -> Iterator[Session]:
@@ -63,8 +81,24 @@ def client(
     # Endpoints now use the test database instead of the real one.
     app.dependency_overrides[get_db] = get_test_db
 
-    yield TestClient(app)
+    # Every endpoint needs a login now (NF1). The shared client logs in as a
+    # test user, so the existing tests keep working without changes.
+    test_client = TestClient(app)
+    log_in(test_client, "test@example.com")
+
+    yield test_client
 
     # Everything below runs after the test has finished.
     app.dependency_overrides.clear()
     Base.metadata.drop_all(test_engine)
+
+
+@pytest.fixture
+def other_client(client: TestClient) -> Iterator[TestClient]:
+    """A second, separate user (Bea) to check that users can't see each other's data.
+
+    It depends on `client`, so the test database and the tables already exist.
+    """
+    second = TestClient(app)
+    log_in(second, "bea@example.com", name="Bea")
+    yield second

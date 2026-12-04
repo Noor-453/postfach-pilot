@@ -9,6 +9,27 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.database import Base
 
 
+class User(Base):
+    """A person with an account. Each user only sees her own cases and letters (NF1)."""
+
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    # Stored in lower case, so "Nour@Mail.de" and "nour@mail.de" are the same account.
+    email: Mapped[str] = mapped_column(String(254), unique=True, index=True)
+    name: Mapped[str] = mapped_column(String(100))
+    # Only the Argon2 hash is stored, never the password itself (NF3).
+    password_hash: Mapped[str] = mapped_column(String(255))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+    # Deleting a user also deletes her cases (and with them her letters).
+    cases: Mapped[list["Case"]] = relationship(
+        back_populates="user", cascade="all, delete-orphan", passive_deletes=True
+    )
+
+
 class Case(Base):
     """A Vorgang: a folder for one institution or one matter."""
 
@@ -18,6 +39,10 @@ class Case(Base):
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    # The owner: every query for cases filters by this (NF1).
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
     title: Mapped[str] = mapped_column(String(200))
     category: Mapped[str] = mapped_column(String(50))
     status: Mapped[str] = mapped_column(String(20), server_default="open")
@@ -26,6 +51,8 @@ class Case(Base):
     )
 
     # Deleting a case also deletes its letters.
+    user: Mapped["User"] = relationship(back_populates="cases")
+
     # Always the same order: oldest letter first (letters without a date at the end),
     # so the list doesn't jump around after a change.
     letters: Mapped[list["Letter"]] = relationship(

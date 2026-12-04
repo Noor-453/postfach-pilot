@@ -2,9 +2,9 @@
 
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 CaseStatus = Literal["open", "waiting", "done"]
 
@@ -108,3 +108,42 @@ class DashboardRead(BaseModel):
     waiting: int
     done: int
     open_cases: list[CaseRead]
+
+
+# --- Login (F1, NF3) -------------------------------------------------------
+
+# Spaces around the email and name are removed; the password is kept exactly as typed.
+Email = Annotated[
+    str,
+    StringConstraints(
+        strip_whitespace=True, to_lower=True, max_length=254,
+        pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$",
+    ),
+]
+Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+
+
+class UserCreate(BaseModel):
+    """Data needed to register."""
+
+    email: Email
+    name: Name
+    password: str = Field(min_length=8, max_length=128)
+
+
+class UserRead(BaseModel):
+    """A user as the API returns it (never with the password hash)."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    email: str
+    name: str
+
+
+class TokenRead(BaseModel):
+    """What the frontend gets after registering or logging in."""
+
+    access_token: str
+    token_type: str = "bearer"
+    user: UserRead
