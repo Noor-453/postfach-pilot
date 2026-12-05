@@ -15,7 +15,9 @@ Projekt im Modul **Angewandte LLMs** (BHT Berlin, WiSe 2026/27), Nour el Houda T
 | Login (F1, NF1, NF3) | Registrieren und Anmelden; Passwörter nur als Argon2-Hash; JWT-Token; jede Nutzerin sieht nur ihre eigenen Vorgänge und Briefe |
 | Profil | Name ändern, Passwort ändern, Konto löschen (löscht alle Vorgänge, Briefe und Dateien) |
 | Chat (F9, einfache Version) | Freie Fragen zu den eigenen Briefen (z. B. „Was muss ich diese Woche bezahlen?“); das Modell bekommt die eigenen Vorgänge als Daten, antwortet in der Sprache der Frage, erfindet keine Daten (z. B. keine Kontonummern) und gibt keine Rechtsberatung. RAG mit Embeddings ist für Meilenstein 3 geplant |
-| Startseite | Countdown-Ring bis zur nächsten Frist, Status-Kacheln, Kartenstapel „Jetzt dran“ zum Wischen (überfällige Vorgänge zuerst, mit offenem Betrag) |
+| Brief erklären (F6) | Knopf „Erklären“ an jedem Brief mit Datei: der Chat liest die gespeicherte Datei (Bild und genauer PDF-Text) und erklärt den Brief in der Sprache der Frage, mit Rückfragen (z. B. „Was ist die IBAN?“). Es wird nichts zusätzlich gespeichert |
+| Startseite | Countdown-Ring bis zur nächsten Frist, Status-Kacheln, Kartenstapel „Jetzt dran“ zum Wischen (überfällige Vorgänge zuerst, mit dem Betrag des neuesten offenen Briefs) |
+| Oberfläche | Mobile first mit Leiste unten; auf dem Computer (ab 900 px) Seitenleiste und zweispaltiges Layout |
 | Datenschutz (NF2, NF4) | Modell läuft lokal (Ollama), Briefe verlassen das Gerät nicht; Analyse speichert nichts; Brieftext wird dem Modell als Daten markiert, Anweisungen im Brief werden nicht befolgt |
 | Fehlerbehandlung | Modell nicht erreichbar → 503, zu langsam → 504, ungültige Antwort → 502; jede Antwort wird gegen ein Schema geprüft |
 
@@ -56,7 +58,7 @@ postfach-pilot/
 │   └── src/
 │       ├── api/              API-Aufrufe (mit Token) und TypeScript-Typen
 │       ├── auth/             Anmeldezustand (React Context)
-│       ├── components/       Layout, Karten, Countdown-Ring, Kartenstapel, Schutz der Seiten (RequireAuth)
+│       ├── components/       Layout, Karten (Brief mit „Erklären“), Countdown-Ring, Kartenstapel, Schutz der Seiten (RequireAuth)
 │       ├── pages/            Login, Dashboard, Vorgänge, Vorgang, Brief hinzufügen, Chat, Profil
 │       ├── utils/            Fristen, Kategoriefarben und Formatierung
 │       ├── App.tsx           Zuordnung der URLs zu den Seiten
@@ -135,7 +137,7 @@ docker compose exec frontend npm run lint
 docker compose exec frontend npm run build
 ```
 
-Die 140 pytest-Tests laufen gegen eine eigene Testdatenbank. Das Sprachmodell wird dabei durch ein Ersatz-Modell (`FakeLLM`) ersetzt. So prüfen die Tests ohne Ollama die Fehlerbehandlung (502/503/504), die Prüfung der Modellantworten, das Sortieren, die Dublettenwarnung, den Chat, das Profil und den Login (u. a. dass eine Nutzerin die Daten einer anderen nie sieht, auch nicht im Chat).
+Die 145 pytest-Tests laufen gegen eine eigene Testdatenbank. Das Sprachmodell wird dabei durch ein Ersatz-Modell (`FakeLLM`) ersetzt. So prüfen die Tests ohne Ollama die Fehlerbehandlung (502/503/504), die Prüfung der Modellantworten, das Sortieren, die Dublettenwarnung, den Chat und das Erklären von Briefen, das Profil und den Login (u. a. dass eine Nutzerin die Daten einer anderen nie sieht, auch nicht im Chat).
 
 ### Abnahmetest des Modells
 
@@ -162,7 +164,10 @@ Abnahmekriterien: mindestens 22 von 25 Feldern richtig, keine erfundenen oder fa
 - Das Login-Token liegt im `localStorage` des Browsers. Für einen echten Betrieb wären ein httpOnly-Cookie und HTTPS sicherer.
 - Von PDFs werden die ersten 3 Seiten gelesen. Bei PDFs mit Textebene bekommt das Modell den Text aller 3 Seiten, aber nur Seite 1 als Bild; gescannte PDFs ohne Text schickt die App Seite für Seite als Bild (dauert länger).
 - Bei unscharfen Fotos kann das Modell Ziffern falsch lesen (z. B. Jahreszahl). Deshalb prüft die Nutzerin jedes Ergebnis vor dem Speichern.
-- Der Chat kennt nur die gespeicherten Felder (Absender, Datum, Zeichen, Betrag, Frist, Status), nicht den vollständigen Brieftext. Die Oberfläche ist Deutsch; der Assistent antwortet in der Sprache der Frage.
+- Der allgemeine Chat kennt nur die gespeicherten Felder (Absender, Datum, Zeichen, Betrag, Frist, Status). Den vollständigen Brief liest er nur über „Erklären“, und nur bei Briefen mit gespeicherter Datei.
+- „Erklären“ dauert länger als eine normale Antwort (bis etwa eine Minute), weil das Modell das Bild jedes Mal neu liest. Die erste Anfrage nach dem Start ist am langsamsten, weil Ollama das Modell erst lädt.
+- Das Modell kann Angaben im Brief falsch deuten (z. B. ein Minuszeichen im Kontostand als zweiten Betrag). Wichtige Angaben wie IBAN und Betrag sollten im Brief geprüft werden.
+- Die Oberfläche ist Deutsch; der Assistent antwortet in der Sprache der Frage.
 
 ## Hinweis
 
