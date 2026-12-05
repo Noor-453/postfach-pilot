@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Link } from 'react-router'
-import { MessageCircle, Send, SendHorizontal, Trash2 } from 'lucide-react'
+import { Link, useSearchParams } from 'react-router'
+import { FileText, MessageCircle, Send, SendHorizontal, Trash2, X } from 'lucide-react'
 import { ApiError, askChat } from '../api/client'
 import type { Case, ChatTurn } from '../api/types'
 import { useAuth } from '../auth/context'
@@ -13,6 +13,16 @@ const SUGGESTED_QUESTIONS = [
   'Welche Fristen sind verpasst?',
 ]
 
+// Questions offered while a letter is attached ("Erklären" in a folder)
+const LETTER_QUESTIONS = [
+  'Was muss ich tun?',
+  'Bis wann muss ich reagieren?',
+  'Explain this letter in English',
+  'Explique-moi cette lettre en français',
+]
+
+const FIRST_LETTER_QUESTION = 'Erklär mir diesen Brief.'
+
 // Earlier messages sent along, so the assistant understands "Bis wann?"
 const HISTORY_SENT = 6
 
@@ -22,6 +32,9 @@ interface ChatMessage {
   text: string
   cases?: Case[]
   isError?: boolean
+  // Set when the message was about one attached letter
+  letterId?: number
+  letterTitle?: string
 }
 
 /** Each user has her own chat in this browser (NF1). */
@@ -67,6 +80,12 @@ export default function ChatPage() {
   const [input, setInput] = useState('')
   const [isAnswering, setIsAnswering] = useState(false)
 
+  // A letter attached via "Erklären" (?brief=8&titel=Bescheid), so it survives a reload
+  const [searchParams, setSearchParams] = useSearchParams()
+  const letterId = Number(searchParams.get('brief')) || null
+  const letterTitle = searchParams.get('titel') || 'Brief'
+  const autoAskedFor = useRef<number | null>(null)
+
   useEffect(() => {
     try {
       localStorage.setItem(storageKey(userId), JSON.stringify(messages))
@@ -88,24 +107,40 @@ export default function ChatPage() {
     const text = question.trim()
     if (!text || isAnswering) return
 
-    // Only real answers count as history, not error messages
+    // Only real answers about the same letter (or about no letter) count as
+    // history: an old answer about another letter would only confuse the model
     const history: ChatTurn[] = messages
-      .filter((message) => !message.isError)
+      .filter((message) => !message.isError && (message.letterId ?? null) === letterId)
       .slice(-HISTORY_SENT)
       .map(({ role, text: messageText }) => ({ role, text: messageText }))
 
-    addMessage({ role: 'user', text })
+    const context = letterId ? { letterId, letterTitle } : {}
+    addMessage({ role: 'user', text, ...context })
     setInput('')
     setIsAnswering(true)
 
     try {
-      const reply = await askChat(text, history)
-      addMessage({ role: 'assistant', text: reply.answer, cases: reply.cases })
+      const reply = await askChat(text, history, letterId)
+      addMessage({ role: 'assistant', text: reply.answer, cases: reply.cases, ...context })
     } catch (error) {
-      addMessage({ role: 'assistant', text: errorText(error), isError: true })
+      addMessage({ role: 'assistant', text: errorText(error), isError: true, ...context })
     } finally {
       setIsAnswering(false)
     }
+  }
+
+  // Coming from "Erklären": ask the first question by itself, once per letter
+  useEffect(() => {
+    if (letterId && autoAskedFor.current !== letterId) {
+      autoAskedFor.current = letterId
+      void askQuestion(FIRST_LETTER_QUESTION)
+    }
+    // askQuestion changes with every render; only a new letter should trigger this
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [letterId])
+
+  function detachLetter() {
+    setSearchParams({})
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -137,6 +172,11 @@ export default function ChatPage() {
           message.role === 'user' ? (
             <div key={message.id} className="chat-row chat-row-user">
               <div className="chat-message chat-user">
+                {message.letterTitle && (
+                  <span className="chat-letter-ref">
+                    <FileText size={12} aria-hidden="true" /> {message.letterTitle}
+                  </span>
+                )}
                 <p>{message.text}</p>
               </div>
             </div>
@@ -170,6 +210,7 @@ export default function ChatPage() {
               <span />
               <span />
             </div>
+            {letterId && <p className="muted chat-typing-hint">Der Brief wird gelesen … das kann bis zu einer Minute dauern</p>}
           </div>
         )}
       </div>
@@ -181,8 +222,19 @@ export default function ChatPage() {
       )}
 
       <div className="chat-composer">
+        {letterId && (
+          <div className="chat-letter-chip">
+            <FileText size={16} aria-hidden="true" />
+            <span>
+              Fragen zu: <b>{letterTitle}</b>
+            </span>
+            <button type="button" onClick={detachLetter} aria-label="Brief entfernen, wieder alle Briefe fragen">
+              <X size={16} aria-hidden="true" />
+            </button>
+          </div>
+        )}
         <div className="chat-suggestions">
-          {SUGGESTED_QUESTIONS.map((question) => (
+          {(letterId ? LETTER_QUESTIONS : SUGGESTED_QUESTIONS).map((question) => (
             <button
               key={question}
               type="button"

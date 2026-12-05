@@ -143,17 +143,18 @@ def test_missed_deadline_sorts_before_sooner_upcoming_deadline() -> None:
 # --- Amount still to pay (start page cards) ---------------------------------
 
 
-def test_open_amount_adds_up_unfinished_letters() -> None:
+def test_open_amount_is_the_newest_unfinished_letter() -> None:
+    """A reminder repeats the debt: show its amount, don't add both letters up."""
     from decimal import Decimal
 
     case = Case(title="Test", category="Test", status="open", letters=[
-        Letter(sender="A", amount=Decimal("55.08")),
-        Letter(sender="B", amount=Decimal("10.00"), status="waiting"),
-        Letter(sender="C", amount=Decimal("99.99"), status="done"),  # paid, doesn't count
-        Letter(sender="D"),
+        Letter(sender="A", letter_date=date(2026, 10, 1), amount=Decimal("55.08")),
+        Letter(sender="Mahnung", letter_date=date(2026, 11, 1), amount=Decimal("110.16")),
+        Letter(sender="C", letter_date=date(2026, 11, 20), amount=Decimal("99.99"), status="done"),
+        Letter(sender="D", letter_date=date(2026, 11, 25)),  # no amount, doesn't count
     ])
 
-    assert summarize_case(case)["open_amount"] == Decimal("65.08")
+    assert summarize_case(case)["open_amount"] == Decimal("110.16")
 
 
 def test_open_amount_is_none_without_amounts() -> None:

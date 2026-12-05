@@ -163,9 +163,12 @@ export function createLetter(data: LetterInput): Promise<Letter> {
   return request<Letter>('/letters', jsonOptions('POST', data))
 }
 
-/** Ask the assistant a question about the user's own letters (F9). */
-export function askChat(question: string, history: ChatTurn[]): Promise<ChatReply> {
-  return request<ChatReply>('/chat', jsonOptions('POST', { question, history }))
+/**
+ * Ask the assistant a question about the user's own letters (F9).
+ * With letterId, the assistant reads that saved letter and explains it (F6).
+ */
+export function askChat(question: string, history: ChatTurn[], letterId: number | null = null): Promise<ChatReply> {
+  return request<ChatReply>('/chat', jsonOptions('POST', { question, history, letter_id: letterId }))
 }
 
 /** Let the language model read a letter. Nothing is saved (NF2). */

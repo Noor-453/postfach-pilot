@@ -81,12 +81,18 @@ def has_missed_deadline(case: Case, today: date) -> bool:
 
 
 def open_amount(case: Case) -> Decimal | None:
-    """What is still to pay in this folder: the amounts of all unfinished letters.
+    """What is still to pay in this folder: the amount of the newest unfinished letter.
 
+    Not the sum: a reminder (Mahnung) usually repeats the amount of the earlier
+    letter, so adding both would count the same debt twice.
     None if no unfinished letter has an amount (shown as "no amount", not 0 €).
     """
-    amounts = [letter.amount for letter in active_letters(case) if letter.amount is not None]
-    return sum(amounts, Decimal("0")) if amounts else None
+    with_amount = [letter for letter in active_letters(case) if letter.amount is not None]
+    if not with_amount:
+        return None
+    # Newest letter first; letters without a date count as oldest
+    newest = max(with_amount, key=lambda letter: (letter.letter_date or date.min, letter.id or 0))
+    return newest.amount
 
 
 def summarize_case(case: Case) -> dict[str, Any]:

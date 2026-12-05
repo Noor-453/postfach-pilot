@@ -36,17 +36,18 @@ export default function DashboardPage() {
   }).format(new Date())
 
   return (
-    <div className="page">
-      <div>
+    <div className="page dashboard-page">
+      <div className="dashboard-greeting">
         <p className="muted">{today}</p>
         <h1 className="page-title">Hallo {user?.name}</h1>
       </div>
 
-      {error && <p role="alert" className="error-message">{error}</p>}
-      {!error && !dashboard && <p className="muted">Wird geladen …</p>}
+      {error && <p role="alert" className="error-message dashboard-full">{error}</p>}
+      {!error && !dashboard && <p className="muted dashboard-full">Wird geladen …</p>}
 
       {dashboard && (
         <>
+          <h2 className="section-title dashboard-overview-title">Überblick</h2>
           <DeadlineRing cases={dashboard.open_cases} />
           <StatusOverview dashboard={dashboard} />
           {/* open_cases is already sorted: missed deadlines first, then the soonest */}

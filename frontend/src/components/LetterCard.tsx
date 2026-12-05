@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { FileText, Trash2 } from 'lucide-react'
+import { Link } from 'react-router'
+import { FileText, MessageCircleQuestion, Trash2 } from 'lucide-react'
 import { openLetterFile } from '../api/client'
 import type { Letter } from '../api/types'
 import { formatAmount, formatDate } from '../utils/cases'
@@ -18,6 +19,8 @@ export default function LetterCard({ letter, disabled, onDelete }: Props) {
     setFileError(false)
     openLetterFile(letter.id).catch(() => setFileError(true))
   }
+
+  const explainLink = `/chat?brief=${letter.id}&titel=${encodeURIComponent(letter.letter_type ?? letter.sender)}`
 
   const details = [
     { label: 'Datum', value: letter.letter_date && formatDate(letter.letter_date) },
@@ -40,13 +43,20 @@ export default function LetterCard({ letter, disabled, onDelete }: Props) {
         ))}
       </dl>
 
+      {/* Explain (F6): the chat reads this letter's saved file and explains it */}
+      {letter.has_file && (
+        <Link to={explainLink} className="button button-explain">
+          <MessageCircleQuestion size={18} aria-hidden="true" /> Erklären
+        </Link>
+      )}
+
       <div className="letter-actions">
         {letter.has_file ? (
           <button type="button" className="text-action" onClick={handleOpenFile}>
             <FileText size={16} aria-hidden="true" /> Datei öffnen
           </button>
         ) : (
-          <span className="muted">Keine Datei</span>
+          <span className="muted">Keine Datei, daher keine Erklärung</span>
         )}
         <button type="button" className="text-action danger" disabled={disabled} onClick={() => onDelete(letter)}>
           <Trash2 size={16} aria-hidden="true" /> Brief löschen

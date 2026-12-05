@@ -1264,6 +1264,171 @@ input:focus-visible {
 
 /* ---------- Respect "reduce motion" ---------- */
 
+/* Only needed in the two-column computer layout */
+.dashboard-overview-title {
+  display: none;
+}
+
+/* ---------- Computer screens (from 900 px): sidebar instead of bottom bar ---------- */
+
+@media (min-width: 900px) {
+  /* One grid for the whole page: header on top, sidebar left, content right */
+  .app-shell {
+    display: grid;
+    max-width: 1180px;
+    grid-template-columns: 210px minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      "header header"
+      "nav    main";
+    column-gap: 32px;
+    padding-inline: 24px;
+    padding-block-end: 40px;
+  }
+
+  .app-header {
+    grid-area: header;
+    padding-inline: 0;
+  }
+
+  .app-main {
+    grid-area: main;
+    padding-inline: 0;
+    padding-block-start: 32px;
+  }
+
+  /* The bottom bar becomes a sidebar: same top line as the content, stays visible when scrolling */
+  .bottom-nav {
+    grid-area: nav;
+    position: sticky;
+    top: 96px;
+    inset: auto;
+    align-self: start;
+    width: auto;
+    max-width: none;
+    margin: 32px 0 0;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 4px;
+    padding: 8px;
+  }
+
+  .nav-item {
+    max-width: none;
+    min-height: 46px;
+    flex: none;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 12px;
+    padding: 8px 12px;
+    font-size: 15px;
+  }
+
+  /* Start page in two columns: overview left, card stack right */
+  .dashboard-page {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas:
+      "greeting greeting"
+      "overview stack"
+      "ring     stack"
+      "tiles    stack"
+      "actions  stack";
+    /* Extra height goes into the last left row, not between the boxes */
+    grid-template-rows: auto auto auto auto 1fr;
+    align-items: start;
+    gap: 24px 32px;
+  }
+
+  .dashboard-greeting {
+    grid-area: greeting;
+  }
+
+  /* Both columns start with a title on the same line: "Überblick" | "Jetzt dran" */
+  .dashboard-overview-title {
+    display: block;
+    grid-area: overview;
+    line-height: 24px;
+  }
+
+  .dashboard-page .folder-stack-head {
+    min-height: 24px;
+    margin-block-end: 14px; /* 10px gap + 14px = the 24px row gap on the left */
+  }
+
+  .dashboard-full {
+    grid-column: 1 / -1;
+  }
+
+  .dashboard-page .deadline-ring-card {
+    grid-area: ring;
+  }
+
+  .dashboard-page .status-overview {
+    grid-area: tiles;
+  }
+
+  .dashboard-page .folder-stack {
+    grid-area: stack;
+  }
+
+  .dashboard-page .all-cases-link {
+    grid-column: 2;
+    justify-self: center;
+    margin-top: -12px;
+  }
+
+  .dashboard-page .action-row {
+    grid-area: actions;
+  }
+
+  .folder-card {
+    min-height: 236px;
+  }
+
+  /* Folder list: two cards next to each other */
+  .case-section:has(.case-card) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+  }
+
+  .case-section:has(.case-card) > .section-title {
+    grid-column: 1 / -1;
+  }
+
+  /* Letters of a folder: two next to each other */
+  .case-section:has(.letter-item) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 20px;
+  }
+
+  .case-section:has(.letter-item) > .section-title,
+  .case-section:has(.letter-item) > .muted {
+    grid-column: 1 / -1;
+  }
+
+  /* The chat input sits at the bottom of the window (no bottom bar here) */
+  .chat-page {
+    min-height: calc(100dvh - 120px);
+  }
+
+  .chat-composer {
+    bottom: 0;
+    padding-block-end: 16px;
+  }
+
+  .chat-composer::after {
+    display: none;
+  }
+
+  .chat-message {
+    max-width: 70%;
+  }
+}
+
 @media (max-width: 380px) {
   .status-tiles {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1275,4 +1440,55 @@ input:focus-visible {
     transition: none !important;
     animation: none !important;
   }
+}
+
+/* Button "Erklären" in a letter card (F6) */
+.button-explain {
+  width: 100%;
+  margin-block-end: 12px;
+  background: var(--open);
+}
+
+/* A letter attached to the chat ("Erklären") */
+.chat-letter-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px 6px 12px;
+  border: var(--line);
+  background: var(--waiting);
+  box-shadow: var(--shadow-small);
+  font-size: 14px;
+}
+
+.chat-letter-chip span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.chat-letter-chip button {
+  display: flex;
+  padding: 4px;
+  border: 2px solid var(--border);
+  background: var(--surface);
+  cursor: pointer;
+}
+
+/* Small tag above your question: which letter it was about */
+.chat-letter-ref {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-block-end: 4px;
+  padding: 0 6px;
+  border: 1.5px solid var(--border);
+  background: var(--waiting);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.chat-typing-hint {
+  align-self: center;
+  font-size: 12px;
 }

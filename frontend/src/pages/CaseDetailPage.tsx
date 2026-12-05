@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { ArrowLeft, Trash2 } from 'lucide-react'
+import { ArrowLeft, Circle, CircleCheck, Hourglass, Trash2 } from 'lucide-react'
 import {
   deleteCase,
   deleteLetter,
@@ -12,6 +12,20 @@ import {
 import type { CaseDetail, CaseStatus, Letter } from '../api/types'
 import LetterCard from '../components/LetterCard'
 import { getCategoryColor, getDeadlineBadge, STATUS_LABELS } from '../utils/cases'
+
+// Symbols help people who don't read German well: ○ to do, ⏳ waiting, ✓ done
+const STATUS_ICONS = { open: Circle, waiting: Hourglass, done: CircleCheck }
+
+const STATUS_HINTS: Record<CaseStatus, string> = {
+  open: 'Offen: du musst noch etwas tun',
+  waiting: 'Wartet: du wartest auf eine Antwort',
+  done: 'Erledigt: nichts mehr zu tun',
+}
+
+function StatusIcon({ status }: { status: CaseStatus }) {
+  const Icon = STATUS_ICONS[status]
+  return <Icon size={16} aria-hidden="true" />
+}
 
 // Each letter has its own status; the folder's status follows from its letters
 const LETTER_STATUSES: CaseStatus[] = ['open', 'waiting', 'done']
@@ -167,8 +181,10 @@ export default function CaseDetailPage() {
                     aria-pressed={letter.status === status}
                     disabled={isBusy}
                     onClick={() => changeLetterStatus(letter, status)}
+                    title={STATUS_HINTS[status]}
                   >
-                    {STATUS_LABELS[status]}
+                    <StatusIcon status={status} />
+                    <span>{STATUS_LABELS[status]}</span>
                   </button>
                 ))}
               </div>

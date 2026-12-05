@@ -45,7 +45,7 @@ export default function FolderStack({ cases }: Props) {
 
   if (cases.length === 0) {
     return (
-      <section className="folder-stack-empty card">
+      <section className="folder-stack folder-stack-empty card">
         <p className="card-title">Alles erledigt 🎉</p>
         <p className="muted">Du hast gerade keine offenen Vorgänge.</p>
       </section>

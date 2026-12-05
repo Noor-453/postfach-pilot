@@ -14,7 +14,7 @@ export default function StatusOverview({ dashboard }: Props) {
   ]
 
   return (
-    <section aria-label={`Postfach-Status: ${dashboard.total_cases} Vorgänge insgesamt`}>
+    <section className="status-overview" aria-label={`Postfach-Status: ${dashboard.total_cases} Vorgänge insgesamt`}>
       <ul className="status-tiles">
         {groups.map(({ key, label, count }) => (
           <li key={key} className={`status-tile status-${key}`}>
